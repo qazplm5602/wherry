@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import {mkdirSync, mkdtempSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {test} from "node:test";
+import {discoverConfigFile, loadConfig, loadEnvProfile} from "../src/config/load.js";
+import {validateConfig} from "../src/config/validate.js";
+import {StepStop} from "../src/lib/stop.js";
+
+function makeDir() {
+    return mkdtempSync(join(tmpdir(), "wherry-config-"));
+}
+
+const RAW = {source: "dist", target: "/srv/app", backup: {dir: "/srv/backup"}};
+const ENV = {SSH_HOST: "deploy@example.com"};
+const OPTS = {configDir: "/proj", configPath: "/proj/wherry.config.json"};
+
+function assertAbort(fn, pattern) {
+    assert.throws(fn, error => {
+        assert.ok(error instanceof StepStop);
+        assert.equal(error.kind, "abort");
+        assert.match(`${error.summary} ${error.details.join(" ")}`, pattern);
+        return true;
+    });
+}
+
+test("loads .json config with env profile", async () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.json"), JSON.stringify({...RAW, ignore: ["*.map"]}));
+    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h.example.com\nSSH_PORT=2222\n");
+
+    const loaded = await loadConfig({cwd: dir, profile: "prod", locale: "en"});
+    assert.equal(loaded.config.source, join(dir, "dist"));
+    assert.equal(loaded.config.type, "auto");
+    assert.equal(loaded.config.ssh.port, 2222);
+    assert.equal(loaded.config.backup.keep, 10);
+    assert.deepEqual(loaded.config.ignore, ["*.map"]);
+    assert.deepEqual(loaded.secrets, []);
+});
+
+test("loads .mjs config from deploy/ and resolves source against configDir", async () => {
+    const dir = makeDir();
+    mkdirSync(join(dir, "deploy"));
+    writeFileSync(join(dir, "deploy", "wherry.config.mjs"), `export default ${JSON.stringify({...RAW, source: "../build/*.js"})};\n`);
+    writeFileSync(join(dir, "deploy", ".env.stg"), "SSH_HOST=h\n");
+
+    const loaded = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    assert.equal(loaded.configDir, join(dir, "deploy"));
+    assert.equal(loaded.config.source, join(dir, "build", "*.js"));
+});
+
+test("mjs with bare import is reported", async () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.mjs"), "import x from \"nonexistent-pkg\";\nexport default x;\n");
+    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h\n");
+    await assert.rejects(loadConfig({cwd: dir, profile: "prod", locale: "en"}), error => {
+        assert.ok(error instanceof StepStop);
+        assert.match(error.summary, /Package imports/);
+        return true;
+    });
+});
+
+test("rejects .js/.cjs config with rename hint", () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.js"), "");
+    assertAbort(() => discoverConfigFile(dir), /\.mjs/);
+    assertAbort(() => discoverConfigFile(dir, "x.cjs"), /\.mjs/);
+    assertAbort(() => discoverConfigFile(dir, "x.yaml"), /Unsupported/);
+});
+
+test("conflicting config files list every path", () => {
+    const dir = makeDir();
+    mkdirSync(join(dir, "deploy"));
+    writeFileSync(join(dir, "wherry.config.json"), "{}");
+    writeFileSync(join(dir, "deploy", "wherry.config.mjs"), "");
+    assert.throws(() => discoverConfigFile(dir), error => {
+        assert.equal(error.kind, "abort");
+        assert.equal(error.details.length, 2);
+        return true;
+    });
+});
+
+test("no config file aborts", () => {
+    assertAbort(() => discoverConfigFile(makeDir()), /No config file/);
+});
+
+test("invalid json names the file", async () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.json"), "{oops");
+    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h\n");
+    await assert.rejects(loadConfig({cwd: dir, profile: "prod", locale: "en"}), /wherry\.config\.json/);
+});
+
+test("env profile parsing and missing file", () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, ".env.prod"), "A=one\nB=\nC=two\nSSH_PORT=22\nAPI_TOKEN=super-secret-value\nDB_PASS=abc\n");
+    const {env, secrets} = loadEnvProfile(dir, "prod");
+    assert.equal(env.A, "one");
+    assert.deepEqual(secrets, ["super-secret-value"]);
+    assertAbort(() => loadEnvProfile(dir, "nope"), /\.env\.nope/);
+    assertAbort(() => loadEnvProfile(dir, "../x"), /profile/i);
+});
+
+test("TARGET_PATH and BACKUP_DIR override config", () => {
+    const config = validateConfig(RAW, {...ENV, TARGET_PATH: "/other", BACKUP_DIR: "/bk"}, OPTS);
+    assert.equal(config.target, "/other");
+    assert.equal(config.backup.dir, "/bk");
+});
+
+test("validation errors carry key paths", () => {
+    assertAbort(() => validateConfig({...RAW, health: {command: "x", timeout: 0}}, ENV, OPTS), /health\.timeout/);
+    assertAbort(() => validateConfig({...RAW, health: {command: "x", interval: -1}}, ENV, OPTS), /health\.interval/);
+    assertAbort(() => validateConfig({...RAW, health: {}}, ENV, OPTS), /health\.command/);
+    assertAbort(() => validateConfig({...RAW, backup: {dir: "/b", keep: 0}}, ENV, OPTS), /backup\.keep/);
+    assertAbort(() => validateConfig({...RAW, backup: undefined}, ENV, OPTS), /backup\.dir/);
+    assertAbort(() => validateConfig({...RAW, target: undefined}, ENV, OPTS), /target/);
+    assertAbort(() => validateConfig({...RAW, type: "zip"}, ENV, OPTS), /type/);
+    assertAbort(() => validateConfig({...RAW, git: {}}, ENV, OPTS), /git\.branch/);
+    assertAbort(() => validateConfig({...RAW, source: ""}, ENV, OPTS), /source/);
+    assertAbort(() => validateConfig(RAW, {...ENV, SSH_PORT: "70000"}, OPTS), /SSH_PORT/);
+    assertAbort(() => validateConfig(RAW, {...ENV, SSH_PORT: "abc"}, OPTS), /SSH_PORT/);
+    assertAbort(() => validateConfig(RAW, {}, OPTS), /SSH_HOST/);
+    assertAbort(() => validateConfig(RAW, {...ENV, SSH_KEY: "/no/such/key"}, OPTS), /SSH_KEY/);
+});
+
+test("accepts existing SSH_KEY and health defaults", () => {
+    const dir = makeDir();
+    const key = join(dir, "id");
+    writeFileSync(key, "");
+    const config = validateConfig({...RAW, health: {command: "curl -f x"}}, {...ENV, SSH_KEY: key}, OPTS);
+    assert.equal(config.ssh.key, key);
+    assert.deepEqual(config.health, {command: "curl -f x", timeout: 60, interval: 3, autoRollback: false});
+});
