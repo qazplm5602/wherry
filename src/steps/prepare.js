@@ -2,13 +2,13 @@ import {dirname} from "node:path/posix";
 import {buildVars, formatSshCommand, parseServerOutput, requireFinished, runServerScript} from "../lib/ssh.js";
 import {StepStop} from "../lib/stop.js";
 
-function lockPaths(ctx) {
+function getLockPaths(ctx) {
     const parent = dirname(ctx.config.target);
     return {parent, lockDir: `${parent}/wherry.lock`, logPath: `${parent}/wherry.log`};
 }
 
 function buildUnlockCommand(ctx) {
-    return formatSshCommand(ctx.config.ssh, ["rm", "-rf", "--", lockPaths(ctx).lockDir]);
+    return formatSshCommand(ctx.config.ssh, ["rm", "-rf", "--", getLockPaths(ctx).lockDir]);
 }
 
 function describeKind(kind) {
@@ -77,7 +77,7 @@ export const prepareStep = {
     title: "Prepare",
     critical: false,
     async run(ctx, report) {
-        const {parent, lockDir} = lockPaths(ctx);
+        const {parent, lockDir} = getLockPaths(ctx);
         const target = ctx.config.target;
         const needRsync = ctx.command === "deploy";
         const info = `${new Date().toISOString()} ${ctx.profile ?? ""} ${ctx.command ?? ""}`;
@@ -125,7 +125,7 @@ export const prepareStep = {
         if (!ctx.server?.lockHeld) {
             return undefined;
         }
-        const {lockDir, logPath} = lockPaths(ctx);
+        const {lockDir, logPath} = getLockPaths(ctx);
         const unlockCommand = buildUnlockCommand(ctx);
 
         if (outcome.stop?.kind === "unknown") {
@@ -150,7 +150,7 @@ export const inspectStep = {
     title: "Prepare",
     critical: false,
     async run(ctx, report) {
-        const {parent, lockDir} = lockPaths(ctx);
+        const {parent, lockDir} = getLockPaths(ctx);
         const vars = buildVars({PARENT_DIR: parent, LOCK_DIR: lockDir, TARGET: ctx.config.target});
         const script = `${vars}\n${INSPECT_SCRIPT}`;
         const result = await runServerScript(ctx, script);

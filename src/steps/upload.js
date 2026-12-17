@@ -17,7 +17,7 @@ rc=$?
 exit $rc
 `;
 
-function ignoreArgs(ctx) {
+function buildIgnoreArgs(ctx) {
     const ignore = ctx.config.ignore;
     if (typeof ignore === "string") {
         return [`--exclude-from=${resolve(ctx.configDir, ignore)}`];
@@ -36,7 +36,7 @@ export function buildRsyncArgs(ctx, {dryRun}) {
 
     if (artifact.kind === "dir") {
         const linkDest = ctx.server?.targetKind === "dir" ? [`--link-dest=${config.target}`] : [];
-        return ["-rlvs", "--checksum", ...dryRunArgs, ...linkDest, ...ignoreArgs(ctx), "-e", rsyncSshCommand, "--", `${artifact.path}/`, `${remoteTarget}/`];
+        return ["-rlvs", "--checksum", ...dryRunArgs, ...linkDest, ...buildIgnoreArgs(ctx), "-e", rsyncSshCommand, "--", `${artifact.path}/`, `${remoteTarget}/`];
     }
     return ["-lvs", "--checksum", ...dryRunArgs, "-e", rsyncSshCommand, "--", artifact.path, remoteTarget];
 }

@@ -65,7 +65,7 @@ async function waitHealthy(ctx, report) {
     return false;
 }
 
-async function autoRollback(ctx) {
+async function runAutoRollback(ctx) {
     const target = ctx.config.target;
     const vars = buildVars({
         TARGET: target,
@@ -116,7 +116,7 @@ export const healthStep = {
         ]);
         let rollbackStatus;
         try {
-            rollbackStatus = await autoRollback(ctx);
+            rollbackStatus = await runAutoRollback(ctx);
         } catch (error) {
             if (error instanceof StepStop && error.kind === "unknown") {
                 throw error;

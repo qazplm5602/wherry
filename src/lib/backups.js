@@ -35,7 +35,7 @@ export function parseBackupName(entryName) {
     return {name: entryName, prefix, baseName: prefix, timestamp, isRollback: false};
 }
 
-function timestampToSeconds(timestamp) {
+function parseTimestampToSeconds(timestamp) {
     const year = timestamp.slice(0, 4);
     const rest = timestamp.slice(4);
     return Date.UTC(Number(year), Number(rest.slice(0, 2)) - 1, Number(rest.slice(2, 4)),
@@ -93,7 +93,7 @@ export function selectRollbackBackup(entryNames, {targetBaseName, explicitName =
     }
 
     const ageText = currentTimestamp
-        ? formatAgo(timestampToSeconds(currentTimestamp) - timestampToSeconds(chosen.timestamp), t)
+        ? formatAgo(parseTimestampToSeconds(currentTimestamp) - parseTimestampToSeconds(chosen.timestamp), t)
         : "";
     return {name: chosen.name, ageText, explicit: Boolean(explicitName)};
 }
