@@ -1,0 +1,27 @@
+{
+  "name": "wherry",
+  "version": "0.0.0",
+  "description": "SSH deploy & rollback for existing servers. Zero dependencies, no server changes.",
+  "type": "module",
+  "bin": {
+    "wherry": "./bin/wherry.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "deploy",
+    "deployment",
+    "ssh",
+    "rsync",
+    "rollback",
+    "cli",
+    "nodejs",
+    "zero-dependency",
+    "devops"
+  ],
+  "license": "MIT"
+}
