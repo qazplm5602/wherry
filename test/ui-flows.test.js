@@ -115,7 +115,7 @@ function createMockRenderer() {
 test("run reports a config error without exiting", async () => {
     const cwd = mkdtempSync(join(tmpdir(), "wherry-"));
     const renderer = createMockRenderer();
-    const outcome = await run({command: "deploy", profile: "prod", cwd, locale: "en", renderer, askConfirmation: async () => ({answer: "prod"})});
+    const outcome = await run({command: "deploy", profile: "prod", cwd, locale: "en", renderer, askConfirm: async () => ({answer: "prod"})});
     assert.equal(outcome.ok, false);
     assert.equal(outcome.cancelled, false);
     assert.equal(outcome.stop.kind, "abort");
@@ -128,7 +128,7 @@ test("run cancels when the profile name does not match", async () => {
     writeFileSync(join(cwd, "wherry.config.json"), JSON.stringify({source: "dist"}));
     writeFileSync(join(cwd, ".env.prod"), "SSH_HOST=example.com\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backups\n");
     const renderer = createMockRenderer();
-    const outcome = await run({command: "deploy", profile: "prod", cwd, locale: "en", renderer, askConfirmation: async () => ({answer: "nope"})});
+    const outcome = await run({command: "deploy", profile: "prod", cwd, locale: "en", renderer, askConfirm: async () => ({answer: "nope"})});
     assert.equal(outcome.ok, false);
     assert.equal(outcome.cancelled, true);
     assert.equal(outcome.stop, null);

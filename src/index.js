@@ -7,7 +7,7 @@ import {preparePreflight} from "./lib/preflight.js";
 import {createCancelResult, createCompleteResult, createStopResult} from "./lib/result.js";
 import {StepStop, toStepStop} from "./lib/stop.js";
 import {createFlowState, runFlow} from "./runner.js";
-import {askConfirmation as defaultAskConfirmation} from "./ui/prompt.js";
+import {askConfirm as defaultAskConfirm} from "./ui/prompt.js";
 import {createRenderer} from "./ui/renderer.js";
 
 export {StepStop, loadConfig, createFlowState, runFlow, createDeployFlow, createDryRunFlow, createRollbackFlow};
@@ -38,7 +38,7 @@ export async function run({
     locale,
     confirm = true,
     renderer,
-    askConfirmation = defaultAskConfirmation,
+    askConfirm = defaultAskConfirm,
 } = {}) {
     const resolvedLocale = detectLocale(locale);
     const t = createTranslator(resolvedLocale);
@@ -86,7 +86,7 @@ export async function run({
             state.confirm = preflight;
             activeRenderer.start(state);
             started = true;
-            const {answer, reason} = await askConfirmation(activeRenderer.renderPromptLine());
+            const {answer, reason} = await askConfirm(activeRenderer.renderPromptLine());
             activeRenderer.countInputLine();
             if (answer === null || answer.trim() !== profile) {
                 const cancelResult = createCancelResult(ctx, reason === "non-tty");

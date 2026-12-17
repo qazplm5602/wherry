@@ -1,7 +1,7 @@
 import {createInterface} from "node:readline/promises";
 
 // Passing the prompt text to readline keeps it intact when backspace redraws the line
-export async function askConfirmation(promptText) {
+export async function askConfirm(promptText) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
         return {answer: null, reason: "non-tty"};
     }

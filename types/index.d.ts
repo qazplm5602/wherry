@@ -178,7 +178,7 @@ export interface RunOptions {
     locale?: string;
     confirm?: boolean;
     renderer?: Partial<Renderer>;
-    askConfirmation?: (promptText: string) => Promise<ConfirmationAnswer> | ConfirmationAnswer;
+    askConfirm?: (promptText: string) => Promise<ConfirmationAnswer> | ConfirmationAnswer;
 }
 
 export interface ResultView {
