@@ -9,7 +9,7 @@ export const buildStep = {
     async run(ctx, report) {
         const result = await runLocal(ctx, "sh", ["-c", ctx.config.build], {
             cwd: ctx.configDir,
-            onLine: line => report.sub(line),
+            onLine: line => report.detail(line),
         });
         if (result.code !== 0) {
             throw new StepStop({

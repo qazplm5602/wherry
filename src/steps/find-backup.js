@@ -19,20 +19,20 @@ export const findBackupStep = {
     title: "Find backup",
     critical: false,
     async run(ctx, report) {
-        const picked = await pickRollbackTarget(ctx, ctx.targetBackup);
-        if (ctx.targetBackup && picked.name !== ctx.targetBackup) {
-            throw new StepStop({kind: "abort", summary: ctx.t("findBackup.changed"), details: [picked.name]});
+        const selectedBackup = await pickRollbackTarget(ctx, ctx.targetBackup);
+        if (ctx.targetBackup && selectedBackup.name !== ctx.targetBackup) {
+            throw new StepStop({kind: "abort", summary: ctx.t("findBackup.changed"), details: [selectedBackup.name]});
         }
 
-        const vars = buildVars({BACKUP_DIR: ctx.config.backup.dir, TARGET_NAME: picked.name, TARGET: ctx.config.target});
+        const vars = buildVars({BACKUP_DIR: ctx.config.backup.dir, TARGET_NAME: selectedBackup.name, TARGET: ctx.config.target});
         const script = `${vars}\n${COPY_SCRIPT}`;
         const result = await runServerScript(ctx, script);
         requireFinished(ctx, result);
         if (!result.stdout.includes("OK=1")) {
-            throw new StepStop({kind: "fail", summary: ctx.t("findBackup.copyFailed", {name: basename(picked.name)})});
+            throw new StepStop({kind: "fail", summary: ctx.t("findBackup.copyFailed", {name: basename(selectedBackup.name)})});
         }
 
-        ctx.rollbackFrom = picked.name;
-        report.summary([picked.name, picked.ageText].filter(Boolean));
+        ctx.rollbackFrom = selectedBackup.name;
+        report.summary([selectedBackup.name, selectedBackup.ageText].filter(Boolean));
     },
 };

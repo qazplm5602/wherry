@@ -9,7 +9,7 @@ export const afterStep = {
     async run(ctx, report) {
         const result = await runServerScript(ctx, `set -u\n${ctx.config.after}`, {
             detached: true,
-            onLine: line => report.sub(line),
+            onLine: line => report.detail(line),
         });
         requireFinished(ctx, result, {critical: true});
         if (result.code !== 0) {

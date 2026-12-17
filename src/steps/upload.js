@@ -30,15 +30,15 @@ function ignoreArgs(ctx) {
 
 export function buildRsyncArgs(ctx, {dryRun}) {
     const {artifact, config} = ctx;
-    const ssh = buildRsyncSsh(config.ssh);
-    const remote = `${config.ssh.host}:${config.target}.tmp`;
-    const dry = dryRun ? ["--dry-run"] : [];
+    const rsyncSshCommand = buildRsyncSsh(config.ssh);
+    const remoteTarget = `${config.ssh.host}:${config.target}.tmp`;
+    const dryRunArgs = dryRun ? ["--dry-run"] : [];
 
     if (artifact.kind === "dir") {
         const linkDest = ctx.server?.targetKind === "dir" ? [`--link-dest=${config.target}`] : [];
-        return ["-rlvs", "--checksum", ...dry, ...linkDest, ...ignoreArgs(ctx), "-e", ssh, "--", `${artifact.path}/`, `${remote}/`];
+        return ["-rlvs", "--checksum", ...dryRunArgs, ...linkDest, ...ignoreArgs(ctx), "-e", rsyncSshCommand, "--", `${artifact.path}/`, `${remoteTarget}/`];
     }
-    return ["-lvs", "--checksum", ...dry, "-e", ssh, "--", artifact.path, remote];
+    return ["-lvs", "--checksum", ...dryRunArgs, "-e", rsyncSshCommand, "--", artifact.path, remoteTarget];
 }
 
 async function runRsync(ctx, report, {dryRun}) {
@@ -46,7 +46,7 @@ async function runRsync(ctx, report, {dryRun}) {
     const result = await runLocal(ctx, "rsync", buildRsyncArgs(ctx, {dryRun}), {
         onLine: line => {
             count += 1;
-            report.sub(line);
+            report.detail(line);
         },
     });
     if (result.code !== 0) {

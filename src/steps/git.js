@@ -1,10 +1,10 @@
-import {gitOutput} from "../lib/git.js";
+import {readGitOutput} from "../lib/git.js";
 import {StepStop} from "../lib/stop.js";
 
 async function inspectGit(ctx, report, {dryRun}) {
     const expected = ctx.config.git.branch;
 
-    const branch = await gitOutput(ctx, ["rev-parse", "--abbrev-ref", "HEAD"]);
+    const branch = await readGitOutput(ctx, ["rev-parse", "--abbrev-ref", "HEAD"]);
     if (branch !== expected) {
         throw new StepStop({
             kind: "abort",
@@ -13,7 +13,7 @@ async function inspectGit(ctx, report, {dryRun}) {
         });
     }
 
-    const status = await gitOutput(ctx, ["status", "--porcelain"]);
+    const status = await readGitOutput(ctx, ["status", "--porcelain"]);
     if (status !== "") {
         throw new StepStop({
             kind: "abort",
@@ -23,8 +23,8 @@ async function inspectGit(ctx, report, {dryRun}) {
         });
     }
 
-    await gitOutput(ctx, ["fetch", "origin"]);
-    const counts = await gitOutput(ctx, ["rev-list", "--left-right", "--count", `HEAD...origin/${expected}`]);
+    await readGitOutput(ctx, ["fetch", "origin"]);
+    const counts = await readGitOutput(ctx, ["rev-list", "--left-right", "--count", `HEAD...origin/${expected}`]);
     const [ahead, behind] = counts.split(/\s+/).map(Number);
 
     if (ahead > 0) {
@@ -39,12 +39,12 @@ async function inspectGit(ctx, report, {dryRun}) {
         if (dryRun) {
             report.warn(ctx.t("git.behindDryRun", {count: behind}));
         } else {
-            await gitOutput(ctx, ["pull", "--ff-only", "origin", expected]);
-            report.sub(ctx.t("git.pulled", {count: behind}));
+            await readGitOutput(ctx, ["pull", "--ff-only", "origin", expected]);
+            report.detail(ctx.t("git.pulled", {count: behind}));
         }
     }
 
-    const commit = await gitOutput(ctx, ["rev-parse", "--short", "HEAD"]);
+    const commit = await readGitOutput(ctx, ["rev-parse", "--short", "HEAD"]);
     ctx.git = {branch, commit, ahead, behind};
     report.summary([`${branch}@${commit}`]);
 }

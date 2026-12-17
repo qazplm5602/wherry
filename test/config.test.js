@@ -29,13 +29,13 @@ test("loads .json config with env profile", async () => {
     writeFileSync(join(dir, "wherry.config.json"), JSON.stringify({...RAW, ignore: ["*.map"]}));
     writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h.example.com\nSSH_PORT=2222\n");
 
-    const loaded = await loadConfig({cwd: dir, profile: "prod", locale: "en"});
-    assert.equal(loaded.config.source, join(dir, "dist"));
-    assert.equal(loaded.config.type, "auto");
-    assert.equal(loaded.config.ssh.port, 2222);
-    assert.equal(loaded.config.backup.keep, 10);
-    assert.deepEqual(loaded.config.ignore, ["*.map"]);
-    assert.deepEqual(loaded.secrets, []);
+    const loadedConfig = await loadConfig({cwd: dir, profile: "prod", locale: "en"});
+    assert.equal(loadedConfig.config.source, join(dir, "dist"));
+    assert.equal(loadedConfig.config.type, "auto");
+    assert.equal(loadedConfig.config.ssh.port, 2222);
+    assert.equal(loadedConfig.config.backup.keep, 10);
+    assert.deepEqual(loadedConfig.config.ignore, ["*.map"]);
+    assert.deepEqual(loadedConfig.secrets, []);
 });
 
 test("loads .mjs config from deploy/ and resolves source against configDir", async () => {
@@ -44,9 +44,9 @@ test("loads .mjs config from deploy/ and resolves source against configDir", asy
     writeFileSync(join(dir, "deploy", "wherry.config.mjs"), `export default ${JSON.stringify({...RAW, source: "../build/*.js"})};\n`);
     writeFileSync(join(dir, "deploy", ".env.stg"), "SSH_HOST=h\n");
 
-    const loaded = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
-    assert.equal(loaded.configDir, join(dir, "deploy"));
-    assert.equal(loaded.config.source, join(dir, "build", "*.js"));
+    const loadedConfig = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    assert.equal(loadedConfig.configDir, join(dir, "deploy"));
+    assert.equal(loadedConfig.config.source, join(dir, "build", "*.js"));
 });
 
 test("mjs with bare import is reported", async () => {

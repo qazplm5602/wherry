@@ -1,7 +1,7 @@
 import {existsSync, statSync} from "node:fs";
 import {homedir} from "node:os";
 import {join, posix, resolve} from "node:path";
-import {defaultT} from "../lib/i18n.js";
+import {defaultTranslator} from "../lib/i18n.js";
 import {StepStop} from "../lib/stop.js";
 
 function abort(summary, details = []) {
@@ -16,13 +16,13 @@ function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-export function validateProfileName(profile, t = defaultT) {
+export function validateProfileName(profile, t = defaultTranslator) {
     if (typeof profile !== "string" || !/^[A-Za-z0-9_-]+$/.test(profile)) {
         throw abort(t("config.profileInvalid", {profile: String(profile)}), [t("config.profileInvalidHint")]);
     }
 }
 
-export function validateHost(host, t = defaultT) {
+export function validateHost(host, t = defaultTranslator) {
     if (isBlank(host)) {
         throw abort(t("config.hostRequired"));
     }
@@ -34,7 +34,7 @@ export function validateHost(host, t = defaultT) {
     }
 }
 
-export function validateRemotePath(pathValue, fieldName, t = defaultT) {
+export function validateRemotePath(pathValue, fieldName, t = defaultTranslator) {
     if (isBlank(pathValue)) {
         throw abort(t("config.fieldRequired", {field: fieldName}));
     }
@@ -60,7 +60,7 @@ export function validateRemotePath(pathValue, fieldName, t = defaultT) {
     return pathValue.replace(/\/+$/, "");
 }
 
-function optionalString(value, name, t) {
+function validateOptionalString(value, name, t) {
     if (value === undefined) {
         return null;
     }
@@ -83,7 +83,7 @@ function validateGit(git, t) {
     return {branch: git.branch};
 }
 
-function positiveNumber(value, name, t) {
+function validatePositiveNumber(value, name, t) {
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
         throw abort(t("config.positiveNumber", {name}), [t("config.got", {value: JSON.stringify(value)})]);
     }
@@ -106,8 +106,8 @@ function validateHealth(health, t) {
     }
     return {
         command: health.command,
-        timeout: positiveNumber(health.timeout ?? 60, "health.timeout", t),
-        interval: positiveNumber(health.interval ?? 3, "health.interval", t),
+        timeout: validatePositiveNumber(health.timeout ?? 60, "health.timeout", t),
+        interval: validatePositiveNumber(health.interval ?? 3, "health.interval", t),
         autoRollback,
     };
 }
@@ -163,7 +163,7 @@ function validateSsh(envConfig, t) {
     return {host: envConfig.SSH_HOST, port, key};
 }
 
-export function validateConfig(rawConfig, envConfig, {configDir, configPath, t = defaultT}) {
+export function validateConfig(rawConfig, envConfig, {configDir, configPath, t = defaultTranslator}) {
     if (!isPlainObject(rawConfig)) {
         throw abort(t("config.rootObject"), [configPath]);
     }
@@ -187,8 +187,8 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
         type,
         target: normalizedTarget,
         git: validateGit(rawConfig.git, t),
-        build: optionalString(rawConfig.build, "build", t),
-        after: optionalString(rawConfig.after, "after", t),
+        build: validateOptionalString(rawConfig.build, "build", t),
+        after: validateOptionalString(rawConfig.after, "after", t),
         health: validateHealth(rawConfig.health, t),
         backup: validateBackup(rawConfig.backup, envConfig, t),
         ignore: validateIgnore(rawConfig.ignore, t),

@@ -2,7 +2,7 @@ import {existsSync, readFileSync} from "node:fs";
 import {dirname, extname, join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseEnv} from "node:util";
-import {createTranslator, defaultT, detectLocale} from "../lib/i18n.js";
+import {createTranslator, defaultTranslator, detectLocale} from "../lib/i18n.js";
 import {StepStop} from "../lib/stop.js";
 import {validateConfig, validateProfileName} from "./validate.js";
 
@@ -16,7 +16,7 @@ function abort(summary, details = []) {
     return new StepStop({kind: "abort", summary, details});
 }
 
-export function discoverConfigFile(cwd, explicitPath, t = defaultT) {
+export function discoverConfigFile(cwd, explicitPath, t = defaultTranslator) {
     if (explicitPath) {
         const resolvedPath = resolve(cwd, explicitPath);
         const extension = extname(resolvedPath);
@@ -48,7 +48,7 @@ export function discoverConfigFile(cwd, explicitPath, t = defaultT) {
     return found[0];
 }
 
-export function loadEnvProfile(configDir, profile, t = defaultT) {
+export function loadEnvProfile(configDir, profile, t = defaultTranslator) {
     validateProfileName(profile, t);
 
     const envPath = join(configDir, `.env.${profile}`);
@@ -74,9 +74,9 @@ async function readConfigFile(resolvedPath, t) {
         }
     }
 
-    let loaded;
+    let importedModule;
     try {
-        loaded = await import(pathToFileURL(resolvedPath).href);
+        importedModule = await import(pathToFileURL(resolvedPath).href);
     } catch (error) {
         if (error?.code === "ERR_MODULE_NOT_FOUND") {
             throw abort(t("config.bareImports", {file: fileName}), [
@@ -87,7 +87,7 @@ async function readConfigFile(resolvedPath, t) {
         throw abort(t("config.cannotLoad", {file: fileName}), [error.message]);
     }
 
-    const value = loaded.default;
+    const value = importedModule.default;
     if (value === null || typeof value !== "object" || Array.isArray(value)) {
         throw abort(t("config.mustDefaultExport", {file: fileName}));
     }

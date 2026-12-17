@@ -29,4 +29,4 @@ export function createTranslator(locale = "en") {
     return t;
 }
 
-export const defaultT = createTranslator("en");
+export const defaultTranslator = createTranslator("en");

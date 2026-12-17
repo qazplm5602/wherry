@@ -37,6 +37,22 @@ contract the code is meant to follow as it gets written.
   workaround, an edge case, or an external constraint.
 - Write comments in English.
 
+### Naming
+
+- No type suffixes (`Fn`, `Data`, `Obj`, `Arr`); name by role, e.g.
+  `askConfirmation`, `preflight`.
+- No arbitrary abbreviations (`cmd`, `stamp`, `sub`, `dry`). Allowed:
+  `ctx`, `t`, `cwd`, `env`, `dir`, `ssh`, `tty`, `ms`, `args`.
+- Functions start with a verb: `create*`, `validate*`, `run*`, `read*`,
+  `list*`, `is*`/`has*`, `format*`, `render*`.
+- Event callbacks use `on*` (`onLine`); injected actions use a verb phrase
+  (`askConfirmation`).
+- Booleans are for true/false only. For result objects or multi-state values,
+  do not use a bare past participle (`swapped`, `released`, `restored`); use
+  `*Result` or `*Status`.
+- Use one name per concept across the codebase (`timestamp`, `baseName`,
+  `unlockCommand`).
+
 See `.editorconfig` for whitespace settings.
 
 ## Commits & pull requests

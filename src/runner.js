@@ -1,4 +1,4 @@
-import {defaultT} from "./lib/i18n.js";
+import {defaultTranslator} from "./lib/i18n.js";
 import {StepStop, toStepStop} from "./lib/stop.js";
 
 export function createFlowState({profile, command, dryRun, stepTitles}) {
@@ -30,7 +30,7 @@ function createInterruptStop(t) {
 }
 
 export async function runFlow({steps, ctx, state, renderer}) {
-    const t = ctx.t ?? defaultT;
+    const t = ctx.t ?? defaultTranslator;
     if (!ctx.t) {
         ctx.t = t;
     }
@@ -52,7 +52,7 @@ export async function runFlow({steps, ctx, state, renderer}) {
                 stepState.summary = parts;
                 update();
             },
-            sub(line) {
+            detail(line) {
                 stepState.subLines = [line];
                 update();
             },

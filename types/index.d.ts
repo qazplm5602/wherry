@@ -76,7 +76,7 @@ export interface ReportPart {
 
 export interface Report {
     summary(parts: ReportPart[] | string[]): void;
-    sub(line: string): void;
+    detail(line: string): void;
     details(lines: string[]): void;
     warn(line: string, level?: string): void;
 }
@@ -96,16 +96,16 @@ export interface Step {
     id: string;
     title: string;
     critical: boolean;
-    skip?: boolean | ((ctx: Ctx) => boolean);
+    skip?: boolean | ((ctx: FlowContext) => boolean);
     notice?: string;
-    run(ctx: Ctx, report: Report): Promise<void> | void;
-    onFinish?(ctx: Ctx, outcome: StepOutcome): Promise<StepFinishResult | void> | StepFinishResult | void;
+    run(ctx: FlowContext, report: Report): Promise<void> | void;
+    onFinish?(ctx: FlowContext, outcome: StepOutcome): Promise<StepFinishResult | void> | StepFinishResult | void;
 }
 
 export type Locale = "en" | "ko";
 export type Translator = (key: string, vars?: Record<string, string | number>) => string;
 
-export interface Ctx {
+export interface FlowContext {
     locale?: Locale;
     t: Translator;
     profile?: string;

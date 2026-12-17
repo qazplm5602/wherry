@@ -34,20 +34,20 @@ test("computePruneList keeps newest and ignores other prefixes", () => {
 
 test("selectRollbackBackup auto-selects newest non-rollback", () => {
     const names = ["site_20260101000000", "site_20260102000000", "rollback_site_20260103000000", "other_20260104000000"];
-    const picked = selectRollbackBackup(names, {targetBasename: "site", nowStamp: "20260102010000"});
-    assert.equal(picked.name, "site_20260102000000");
-    assert.equal(picked.explicit, false);
-    assert.equal(picked.ageText, "1h ago");
-    assert.throws(() => selectRollbackBackup(names, {targetBasename: "none"}), error => error.kind === "abort");
+    const selectedBackup = selectRollbackBackup(names, {targetBaseName: "site", currentTimestamp: "20260102010000"});
+    assert.equal(selectedBackup.name, "site_20260102000000");
+    assert.equal(selectedBackup.explicit, false);
+    assert.equal(selectedBackup.ageText, "1h ago");
+    assert.throws(() => selectRollbackBackup(names, {targetBaseName: "none"}), error => error.kind === "abort");
 });
 
 test("selectRollbackBackup explicit name allows rollback prefix and validates", () => {
     const names = ["site_20260101000000", "rollback_site_20260103000000", "other_20260104000000"];
-    const picked = selectRollbackBackup(names, {targetBasename: "site", explicitName: "rollback_site_20260103000000"});
-    assert.equal(picked.name, "rollback_site_20260103000000");
-    assert.equal(picked.explicit, true);
+    const selectedBackup = selectRollbackBackup(names, {targetBaseName: "site", explicitName: "rollback_site_20260103000000"});
+    assert.equal(selectedBackup.name, "rollback_site_20260103000000");
+    assert.equal(selectedBackup.explicit, true);
     for (const explicitName of ["bad", "other_20260104000000", "site_20990101000000"]) {
-        assert.throws(() => selectRollbackBackup(names, {targetBasename: "site", explicitName}), error => error.kind === "abort", explicitName);
+        assert.throws(() => selectRollbackBackup(names, {targetBaseName: "site", explicitName}), error => error.kind === "abort", explicitName);
     }
 });
 

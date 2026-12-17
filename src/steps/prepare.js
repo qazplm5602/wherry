@@ -7,7 +7,7 @@ function lockPaths(ctx) {
     return {parent, lockDir: `${parent}/wherry.lock`, logPath: `${parent}/wherry.log`};
 }
 
-function unlockCommand(ctx) {
+function buildUnlockCommand(ctx) {
     return formatSshCommand(ctx.config.ssh, ["rm", "-rf", "--", lockPaths(ctx).lockDir]);
 }
 
@@ -104,7 +104,7 @@ export const prepareStep = {
                 kind: "abort",
                 summary: ctx.t("prepare.locked"),
                 next: ctx.t("prepare.unlockHint"),
-                commands: [unlockCommand(ctx)],
+                commands: [buildUnlockCommand(ctx)],
             });
         }
         if (result.code !== 0) {
@@ -126,19 +126,19 @@ export const prepareStep = {
             return undefined;
         }
         const {lockDir, logPath} = lockPaths(ctx);
-        const unlockCmd = unlockCommand(ctx);
+        const unlockCommand = buildUnlockCommand(ctx);
 
         if (outcome.stop?.kind === "unknown") {
-            return {commands: [unlockCmd]};
+            return {commands: [unlockCommand]};
         }
 
         const result = outcome.ok ? "ok" : (outcome.stop?.kind ?? "fail");
         const line = `${new Date().toISOString()} ${ctx.profile ?? ""} ${ctx.command ?? ""} ${result}`;
         const vars = buildVars({LOCK_DIR: lockDir, LOG_PATH: logPath, LINE: line});
         const script = `${vars}\n${RELEASE_SCRIPT}`;
-        const released = await runServerScript(ctx, script, {detached: true});
-        if (!released.finished || released.code !== 0) {
-            return {commands: [unlockCmd], warnings: [ctx.t("prepare.unlockFailed")]};
+        const releaseResult = await runServerScript(ctx, script, {detached: true});
+        if (!releaseResult.finished || releaseResult.code !== 0) {
+            return {commands: [unlockCommand], warnings: [ctx.t("prepare.unlockFailed")]};
         }
         ctx.server.lockHeld = false;
         return undefined;

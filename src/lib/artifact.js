@@ -1,12 +1,12 @@
 import {existsSync, globSync, statSync} from "node:fs";
-import {defaultT} from "./i18n.js";
+import {defaultTranslator} from "./i18n.js";
 import {StepStop} from "./stop.js";
 
 export function hasGlobMagic(pattern) {
     return /[*?[]/.test(pattern);
 }
 
-export function resolveArtifact(sourcePattern, {type = "auto", t = defaultT} = {}) {
+export function resolveArtifact(sourcePattern, {type = "auto", t = defaultTranslator} = {}) {
     let path = sourcePattern;
 
     if (!existsSync(sourcePattern) && hasGlobMagic(sourcePattern)) {

@@ -45,11 +45,11 @@ done
 exit 0
 `;
 
-// Prune uses the same rule as computePruneList: exact prefix match, keep newest (glob order is ascending, fixed-width stamps)
-function buildBackupStep(prefixName) {
+// Prune uses the same rule as computePruneList: exact prefix match, keep newest (glob order is ascending, fixed-width timestamps)
+function createBackupRunner(mode) {
     return async function run(ctx, report) {
-        const targetBasename = basename(ctx.config.target);
-        const prefix = prefixName === "rollback" ? `rollback_${targetBasename}` : targetBasename;
+        const targetBaseName = basename(ctx.config.target);
+        const prefix = mode === "rollback" ? `rollback_${targetBaseName}` : targetBaseName;
         const vars = buildVars({
             TARGET: ctx.config.target,
             BACKUP_DIR: ctx.config.backup.dir,
@@ -82,12 +82,12 @@ export const backupDeployStep = {
     id: "backup",
     title: "Backup",
     critical: true,
-    run: buildBackupStep("deploy"),
+    run: createBackupRunner("deploy"),
 };
 
 export const backupRollbackStep = {
     id: "backup",
     title: "Backup",
     critical: true,
-    run: buildBackupStep("rollback"),
+    run: createBackupRunner("rollback"),
 };

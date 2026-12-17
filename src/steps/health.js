@@ -49,7 +49,7 @@ async function waitHealthy(ctx, report) {
 
     while (!signal?.aborted) {
         attempt += 1;
-        report.sub(ctx.t("health.checking", {attempt}));
+        report.detail(ctx.t("health.checking", {attempt}));
         if (await checkOnce(ctx)) {
             return true;
         }
@@ -75,20 +75,20 @@ async function autoRollback(ctx) {
         BACKUP_NAME: ctx.backupName,
     });
     const script = `${vars}\n${AUTO_ROLLBACK_SCRIPT}`;
-    const swapped = await runServerScript(ctx, script, {detached: true});
-    requireFinished(ctx, swapped, {critical: true});
-    if (swapped.stdout.includes("ERR=restore_failed")) {
+    const swapResult = await runServerScript(ctx, script, {detached: true});
+    requireFinished(ctx, swapResult, {critical: true});
+    if (swapResult.stdout.includes("ERR=restore_failed")) {
         return "restore_failed";
     }
-    if (!swapped.stdout.includes("OK=1")) {
-        return false;
+    if (!swapResult.stdout.includes("OK=1")) {
+        return "failed";
     }
     if (ctx.config.after) {
-        const after = await runServerScript(ctx, `set -u\n${ctx.config.after}`, {detached: true});
-        requireFinished(ctx, after, {critical: true});
-        return after.code === 0;
+        const afterResult = await runServerScript(ctx, `set -u\n${ctx.config.after}`, {detached: true});
+        requireFinished(ctx, afterResult, {critical: true});
+        return afterResult.code === 0 ? "ok" : "failed";
     }
-    return true;
+    return "ok";
 }
 
 export const healthStep = {
@@ -114,23 +114,23 @@ export const healthStep = {
         const recovery = formatSshCommand(ctx.config.ssh, [
             "cp", "-a", "--", `${ctx.config.backup.dir}/${ctx.backupName}`, `${target}.tmp`,
         ]);
-        let restored;
+        let rollbackStatus;
         try {
-            restored = await autoRollback(ctx);
+            rollbackStatus = await autoRollback(ctx);
         } catch (error) {
             if (error instanceof StepStop && error.kind === "unknown") {
                 throw error;
             }
-            restored = false;
+            rollbackStatus = "failed";
         }
-        if (restored === true) {
+        if (rollbackStatus === "ok") {
             throw new StepStop({kind: "fail", summary: ctx.t("health.rolledBack", {name: ctx.backupName})});
         }
         throw new StepStop({
             kind: "fail",
             summary: ctx.t("health.rollbackFailed"),
             next: ctx.t("health.manualRecover", {name: ctx.backupName}),
-            commands: restored === "restore_failed"
+            commands: rollbackStatus === "restore_failed"
                 ? [formatSshCommand(ctx.config.ssh, ["mv", "--", `${target}.old`, target]), recovery]
                 : [recovery],
         });

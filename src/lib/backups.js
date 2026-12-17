@@ -1,4 +1,4 @@
-import {defaultT} from "./i18n.js";
+import {defaultTranslator} from "./i18n.js";
 import {buildVars, parseServerOutput, requireFinished, runServerScript} from "./ssh.js";
 import {StepStop} from "./stop.js";
 
@@ -20,29 +20,29 @@ export function parseBackupName(entryName) {
     if (index <= 0) {
         return null;
     }
-    const head = entryName.slice(0, index);
+    const prefix = entryName.slice(0, index);
     const timestamp = entryName.slice(index + 1);
     if (!/^[0-9]{14}$/.test(timestamp)) {
         return null;
     }
-    if (head.startsWith(ROLLBACK_PREFIX)) {
-        const baseName = head.slice(ROLLBACK_PREFIX.length);
+    if (prefix.startsWith(ROLLBACK_PREFIX)) {
+        const baseName = prefix.slice(ROLLBACK_PREFIX.length);
         if (baseName === "") {
             return null;
         }
-        return {name: entryName, prefix: head, baseName, timestamp, isRollback: true};
+        return {name: entryName, prefix, baseName, timestamp, isRollback: true};
     }
-    return {name: entryName, prefix: head, baseName: head, timestamp, isRollback: false};
+    return {name: entryName, prefix, baseName: prefix, timestamp, isRollback: false};
 }
 
-function stampToSeconds(stamp) {
-    const year = stamp.slice(0, 4);
-    const rest = stamp.slice(4);
+function timestampToSeconds(timestamp) {
+    const year = timestamp.slice(0, 4);
+    const rest = timestamp.slice(4);
     return Date.UTC(Number(year), Number(rest.slice(0, 2)) - 1, Number(rest.slice(2, 4)),
         Number(rest.slice(4, 6)), Number(rest.slice(6, 8)), Number(rest.slice(8, 10))) / 1000;
 }
 
-export function formatAgo(seconds, t = defaultT) {
+export function formatAgo(seconds, t = defaultTranslator) {
     const value = Math.max(0, Math.floor(seconds));
     if (value < 60) {
         return t("backups.agoSeconds", {n: value});
@@ -65,17 +65,17 @@ export function computePruneList(entryNames, {prefix, keep}) {
         .map(parsed => parsed.name);
 }
 
-export function selectRollbackBackup(entryNames, {targetBasename, explicitName = null, nowStamp = null, t = defaultT}) {
+export function selectRollbackBackup(entryNames, {targetBaseName, explicitName = null, currentTimestamp = null, t = defaultTranslator}) {
     let chosen;
     if (explicitName) {
         const parsed = parseBackupName(explicitName);
         if (parsed === null) {
             throw new StepStop({kind: "abort", summary: t("backups.invalidName"), details: [explicitName]});
         }
-        if (parsed.baseName !== targetBasename) {
+        if (parsed.baseName !== targetBaseName) {
             throw new StepStop({
                 kind: "abort",
-                summary: t("backups.targetMismatch", {name: explicitName, target: targetBasename}),
+                summary: t("backups.targetMismatch", {name: explicitName, target: targetBaseName}),
             });
         }
         if (!entryNames.includes(explicitName)) {
@@ -85,15 +85,15 @@ export function selectRollbackBackup(entryNames, {targetBasename, explicitName =
     } else {
         chosen = entryNames
             .map(parseBackupName)
-            .filter(parsed => parsed !== null && parsed.baseName === targetBasename && !parsed.isRollback)
+            .filter(parsed => parsed !== null && parsed.baseName === targetBaseName && !parsed.isRollback)
             .sort((left, right) => right.timestamp.localeCompare(left.timestamp))[0];
         if (!chosen) {
-            throw new StepStop({kind: "abort", summary: t("backups.none", {target: targetBasename})});
+            throw new StepStop({kind: "abort", summary: t("backups.none", {target: targetBaseName})});
         }
     }
 
-    const ageText = nowStamp
-        ? formatAgo(stampToSeconds(nowStamp) - stampToSeconds(chosen.timestamp), t)
+    const ageText = currentTimestamp
+        ? formatAgo(timestampToSeconds(currentTimestamp) - timestampToSeconds(chosen.timestamp), t)
         : "";
     return {name: chosen.name, ageText, explicit: Boolean(explicitName)};
 }
@@ -103,11 +103,11 @@ export async function listRemoteBackups(ctx) {
     const result = await runServerScript(ctx, script);
     requireFinished(ctx, result);
     const output = parseServerOutput(result.stdout);
-    return {entries: output.all("ENTRY"), nowStamp: output.get("NOW") ?? null};
+    return {entries: output.all("ENTRY"), currentTimestamp: output.get("NOW") ?? null};
 }
 
 export async function pickRollbackTarget(ctx, explicitName) {
-    const {entries, nowStamp} = await listRemoteBackups(ctx);
-    const targetBasename = ctx.config.target.split("/").filter(Boolean).at(-1);
-    return selectRollbackBackup(entries, {targetBasename, explicitName, nowStamp, t: ctx.t});
+    const {entries, currentTimestamp} = await listRemoteBackups(ctx);
+    const targetBaseName = ctx.config.target.split("/").filter(Boolean).at(-1);
+    return selectRollbackBackup(entries, {targetBaseName, explicitName, currentTimestamp, t: ctx.t});
 }

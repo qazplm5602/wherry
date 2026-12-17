@@ -1,7 +1,7 @@
 import {runLocal} from "./exec.js";
 import {StepStop} from "./stop.js";
 
-export async function gitOutput(ctx, args, {cwd = ctx.configDir} = {}) {
+export async function readGitOutput(ctx, args, {cwd = ctx.configDir} = {}) {
     const result = await runLocal(ctx, "git", args, {cwd});
     if (result.code !== 0) {
         throw new StepStop({
