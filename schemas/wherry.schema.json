@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/domi/wherry/main/schemas/wherry.schema.json",
+    "$id": "https://raw.githubusercontent.com/qazplm5602/wherry/main/schemas/wherry.schema.json",
     "title": "wherry configuration",
     "description": "Configuration schema for wherry.config.json",
     "type": "object",
