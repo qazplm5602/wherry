@@ -1,17 +1,7 @@
 {
   "name": "wherry",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "SSH deploy & rollback for existing servers. Zero dependencies, no server changes.",
-  "type": "module",
-  "bin": {
-    "wherry": "./bin/wherry.js"
-  },
-  "engines": {
-    "node": ">=22"
-  },
-  "scripts": {
-    "test": "node --test"
-  },
   "keywords": [
     "deploy",
     "deployment",
@@ -23,5 +13,49 @@
     "zero-dependency",
     "devops"
   ],
-  "license": "MIT"
+  "homepage": "https://github.com/qazplm5602/wherry#readme",
+  "bugs": {
+    "url": "https://github.com/qazplm5602/wherry/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qazplm5602/wherry.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "domi",
+    "url": "https://github.com/qazplm5602"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./schema": "./schemas/wherry.schema.json",
+    "./package.json": "./package.json"
+  },
+  "types": "./types/index.d.ts",
+  "bin": {
+    "wherry": "./bin/wherry.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "schemas/",
+    "types/",
+    "README.md",
+    "README.ko.md",
+    "LICENSE",
+    "!**/.omc/"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
