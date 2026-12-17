@@ -31,6 +31,9 @@ function createInterruptStop(t) {
 
 export async function runFlow({steps, ctx, state, renderer}) {
     const t = ctx.t ?? defaultT;
+    if (!ctx.t) {
+        ctx.t = t;
+    }
     const startedAt = Date.now();
     const stateOffset = state.steps.length - steps.length;
     const startedSteps = [];

@@ -30,6 +30,11 @@ test("validateRemotePath rejects unsafe paths", () => {
     assert.doesNotThrow(() => validateRemotePath("/srv/app", "target"));
 });
 
+test("validateRemotePath strips trailing slashes", () => {
+    assert.equal(validateRemotePath("/opt/app/dist/", "target"), "/opt/app/dist");
+    assert.equal(validateRemotePath("/opt/app/dist", "target"), "/opt/app/dist");
+});
+
 test("validateHost rejects option-like and spaced hosts", () => {
     for (const bad of ["-oProxyCommand=x", "a b", "", "a\nb", "a;touch /tmp/x", "$(id)", "`id`", "a|b", "a&b"]) {
         assert.throws(() => validateHost(bad), error => error.kind === "abort");

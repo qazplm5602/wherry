@@ -1,6 +1,5 @@
 import {spawn} from "node:child_process";
 import {appendLog, createLineSplitter} from "./exec.js";
-import {defaultT} from "./i18n.js";
 import {StepStop} from "./stop.js";
 
 const BASE_SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
@@ -154,16 +153,15 @@ export function runServerScript(ctx, script, {detached = false, onLine} = {}) {
 }
 
 export function requireFinished(ctx, result, {critical = false, recoveryCommands = []} = {}) {
-    const t = ctx.t ?? defaultT;
     const sshConfig = ctx.config.ssh;
     const errorLines = result.stderr.split("\n").filter(line => line.trim() !== "");
 
     if (!result.started) {
         throw new StepStop({
             kind: "fail",
-            summary: t("ssh.connectionFailed"),
+            summary: ctx.t("ssh.connectionFailed"),
             details: [sshConfig.host, ...errorLines.slice(-3)],
-            next: t("ssh.checkKey"),
+            next: ctx.t("ssh.checkKey"),
             commands: [formatSshCommand(sshConfig)],
         });
     }
@@ -175,15 +173,15 @@ export function requireFinished(ctx, result, {critical = false, recoveryCommands
     if (critical) {
         throw new StepStop({
             kind: "unknown",
-            summary: t("ssh.noResult"),
-            next: t("ssh.checkState"),
+            summary: ctx.t("ssh.noResult"),
+            next: ctx.t("ssh.checkState"),
             commands: recoveryCommands,
         });
     }
 
     throw new StepStop({
         kind: "fail",
-        summary: t("ssh.connectionLost"),
-        next: t("ssh.checkConnection"),
+        summary: ctx.t("ssh.connectionLost"),
+        next: ctx.t("ssh.checkConnection"),
     });
 }

@@ -107,7 +107,7 @@ export type Translator = (key: string, vars?: Record<string, string | number>) =
 
 export interface Ctx {
     locale?: Locale;
-    t?: Translator;
+    t: Translator;
     profile?: string;
     command?: string;
     dryRun?: boolean;

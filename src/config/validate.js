@@ -57,6 +57,7 @@ export function validateRemotePath(pathValue, fieldName, t = defaultT) {
     if (posix.normalize(pathValue) === "/") {
         throw abort(t("config.fieldNotRoot", {field: fieldName}));
     }
+    return pathValue.replace(/\/+$/, "");
 }
 
 function optionalString(value, name, t) {
@@ -116,13 +117,13 @@ function validateBackup(backup, envConfig, t) {
         throw abort(t("config.mustBeObject", {name: "backup"}));
     }
     const dir = envConfig.BACKUP_DIR || backup?.dir;
-    validateRemotePath(dir, "backup.dir", t);
+    const normalizedDir = validateRemotePath(dir, "backup.dir", t);
 
     const keep = backup?.keep ?? 10;
     if (!Number.isInteger(keep) || keep < 1) {
         throw abort(t("config.backupKeep"), [t("config.got", {value: JSON.stringify(keep)})]);
     }
-    return {dir, keep};
+    return {dir: normalizedDir, keep};
 }
 
 function validateIgnore(ignore, t) {
@@ -179,12 +180,12 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
     }
 
     const target = envConfig.TARGET_PATH || rawConfig.target;
-    validateRemotePath(target, "target", t);
+    const normalizedTarget = validateRemotePath(target, "target", t);
 
     return {
         source,
         type,
-        target,
+        target: normalizedTarget,
         git: validateGit(rawConfig.git, t),
         build: optionalString(rawConfig.build, "build", t),
         after: optionalString(rawConfig.after, "after", t),
