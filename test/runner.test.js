@@ -99,7 +99,7 @@ test("SIGINT in a critical step finishes it, then stops with notice", async () =
     ];
     const {state, ctx} = setup(steps);
     const seen = [];
-    const renderer = {update(s) { seen.push(...s.steps[0].subLines); }, stop() {}};
+    const renderer = {update(s) { seen.push(...s.steps[0].detailLines); }, stop() {}};
     const result = await runFlow({steps, ctx, state, renderer});
     assert.equal(result.ok, false);
     assert.equal(result.stop.kind, "abort");

@@ -8,7 +8,7 @@ export function createFlowState({profile, command, dryRun, stepTitles}) {
             title,
             status: "pending",
             summary: [],
-            subLines: [],
+            detailLines: [],
             warnings: [],
             startedAt: null,
             endedAt: null,
@@ -53,11 +53,11 @@ export async function runFlow({steps, ctx, state, renderer}) {
                 update();
             },
             detail(line) {
-                stepState.subLines = [line];
+                stepState.detailLines = [line];
                 update();
             },
             details(lines) {
-                stepState.subLines = lines;
+                stepState.detailLines = lines;
                 update();
             },
             warn(line, level = "warning") {
@@ -70,7 +70,7 @@ export async function runFlow({steps, ctx, state, renderer}) {
     function handleInterrupt() {
         interruptRequested = true;
         if (currentStep?.critical) {
-            currentStepState.subLines = [currentStep.notice ?? t("runner.stopAfter", {title: currentStep.title})];
+            currentStepState.detailLines = [currentStep.notice ?? t("runner.stopAfter", {title: currentStep.title})];
             update();
             return;
         }
@@ -79,66 +79,64 @@ export async function runFlow({steps, ctx, state, renderer}) {
 
     process.on("SIGINT", handleInterrupt);
 
-    for (const [index, step] of steps.entries()) {
-        currentStep = step;
-        currentStepState = state.steps[stateOffset + index];
+    try {
+        for (const [index, step] of steps.entries()) {
+            currentStep = step;
+            currentStepState = state.steps[stateOffset + index];
 
-        const skipped = (typeof step.skip === "function") ? step.skip(ctx) : step.skip;
-        if (skipped) {
-            currentStepState.status = "skipped";
-            continue;
-        }
+            const skipped = (typeof step.skip === "function") ? step.skip(ctx) : step.skip;
+            if (skipped) {
+                currentStepState.status = "skipped";
+                continue;
+            }
 
-        currentStepState.status = "running";
-        currentStepState.startedAt = Date.now();
-        startedSteps.push(step);
-        update();
-
-        try {
-            await step.run(ctx, createReport(currentStepState));
-            currentStepState.status = "done";
-            currentStepState.endedAt = Date.now();
-            currentStepState.subLines = [];
-        } catch (error) {
-            // A child killed by our own abort is an interrupt, not a failure
-            stop = (interruptRequested && !step.critical) ? createInterruptStop(t) : toStepStop(error);
-            currentStepState.status = "failed";
-            currentStepState.endedAt = Date.now();
-            currentStepState.summary = [stop.summary];
-            currentStepState.subLines = stop.details;
-            markRemainingSkipped(state);
-            break;
-        } finally {
+            currentStepState.status = "running";
+            currentStepState.startedAt = Date.now();
+            startedSteps.push(step);
             update();
+
+            try {
+                await step.run(ctx, createReport(currentStepState));
+                currentStepState.status = "done";
+                currentStepState.endedAt = Date.now();
+                currentStepState.detailLines = [];
+            } catch (error) {
+                // A child killed by our own abort is an interrupt, not a failure
+                stop = (interruptRequested && !step.critical) ? createInterruptStop(t) : toStepStop(error);
+                currentStepState.status = "failed";
+                currentStepState.endedAt = Date.now();
+                currentStepState.summary = [stop.summary];
+                currentStepState.detailLines = stop.details;
+                markRemainingSkipped(state);
+                break;
+            } finally {
+                update();
+            }
+
+            if (interruptRequested && index < steps.length - 1) {
+                stop = createInterruptStop(t);
+                markRemainingSkipped(state);
+                break;
+            }
         }
 
-        if (interruptRequested && index < steps.length - 1) {
-            stop = createInterruptStop(t);
-            markRemainingSkipped(state);
-            break;
+        const outcome = {ok: stop === null, stop, elapsedMs: Date.now() - startedAt};
+        const finishCommands = [];
+        const finishWarnings = [];
+
+        for (const step of startedSteps.toReversed()) {
+            try {
+                const result = await step.onFinish?.(ctx, outcome);
+                finishCommands.push(...(result?.commands ?? []));
+                finishWarnings.push(...(result?.warnings ?? []));
+            } catch (error) {
+                const message = (error instanceof Error) ? error.message : String(error);
+                finishWarnings.push(`${step.title}: ${message}`);
+            }
         }
+
+        return {ok: outcome.ok, stop, elapsedMs: Date.now() - startedAt, finishCommands, finishWarnings};
+    } finally {
+        process.off("SIGINT", handleInterrupt);
     }
-
-    const outcome = {ok: stop === null, stop, elapsedMs: Date.now() - startedAt};
-    const finishCommands = [];
-    const finishWarnings = [];
-
-    for (const step of startedSteps.toReversed()) {
-        try {
-            const result = await step.onFinish?.(ctx, outcome);
-            finishCommands.push(...(result?.commands ?? []));
-            finishWarnings.push(...(result?.warnings ?? []));
-        } catch (error) {
-            const message = (error instanceof Error) ? error.message : String(error);
-            finishWarnings.push(`${step.title}: ${message}`);
-        }
-    }
-
-    const result = {ok: outcome.ok, stop, elapsedMs: Date.now() - startedAt, finishCommands, finishWarnings};
-    state.result = result;
-    update();
-    renderer?.stop?.();
-    process.off("SIGINT", handleInterrupt);
-
-    return result;
 }

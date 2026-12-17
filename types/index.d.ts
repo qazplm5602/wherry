@@ -122,16 +122,18 @@ export interface StepState {
     title: string;
     status: "pending" | "running" | "done" | "failed" | "skipped";
     summary: unknown[];
-    subLines: string[];
+    detailLines: string[];
     warnings: {line: string; level: string}[];
     startedAt: number | null;
     endedAt: number | null;
 }
 
 export interface FlowState {
-    header: {profile: string; command: string; dryRun: boolean};
+    header: {profile: string; command: string; dryRun: boolean; target?: string};
     steps: StepState[];
-    result: FlowResult | null;
+    result: ResultView | null;
+    mode?: "confirm" | "steps";
+    confirm?: PreflightView | null;
 }
 
 export interface FlowResult {
@@ -141,3 +143,60 @@ export interface FlowResult {
     finishCommands: string[];
     finishWarnings: string[];
 }
+
+export interface ConfirmRow {
+    label: string;
+    parts: (string | {text: string; tone: string})[];
+    extra?: (string | {text: string; tone: string})[][];
+}
+
+export interface PreflightView {
+    rows: ConfirmRow[];
+    prompt: (string | {text: string; tone: string})[];
+}
+
+export interface Renderer {
+    start(state: FlowState): void;
+    update(state: FlowState): void;
+    renderPromptLine(): string;
+    countInputLine(): void;
+    stop(): void;
+}
+
+export interface ConfirmationAnswer {
+    answer: string | null;
+    reason: "non-tty" | "interrupt" | null;
+}
+
+export interface RunOptions {
+    command?: "deploy" | "rollback";
+    profile: string;
+    targetBackup?: string | null;
+    dryRun?: boolean;
+    cwd?: string;
+    configPath?: string;
+    locale?: string;
+    confirm?: boolean;
+    renderer?: Partial<Renderer>;
+    askConfirmation?: (promptText: string) => Promise<ConfirmationAnswer> | ConfirmationAnswer;
+}
+
+export interface ResultView {
+    badge: string;
+    tone: "green" | "yellow" | "red" | "gray";
+    message: string;
+    elapsedMs: number | null;
+    lines: {label: string; text: string; tone?: string}[];
+}
+
+export interface RunResult {
+    ok: boolean;
+    cancelled: boolean;
+    result: ResultView | null;
+    stop: StepStop | null;
+}
+
+export function run(options?: RunOptions): Promise<RunResult>;
+export function deploy(options?: Omit<RunOptions, "command" | "dryRun">): Promise<RunResult>;
+export function dryRun(options?: Omit<RunOptions, "command" | "dryRun">): Promise<RunResult>;
+export function rollback(options?: Omit<RunOptions, "command" | "dryRun">): Promise<RunResult>;

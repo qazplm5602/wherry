@@ -20,7 +20,8 @@ export const findBackupStep = {
     critical: false,
     async run(ctx, report) {
         const selectedBackup = await pickRollbackTarget(ctx, ctx.targetBackup);
-        if (ctx.targetBackup && selectedBackup.name !== ctx.targetBackup) {
+        const confirmedName = ctx.rollbackTarget?.name ?? ctx.targetBackup;
+        if (confirmedName && selectedBackup.name !== confirmedName) {
             throw new StepStop({kind: "abort", summary: ctx.t("findBackup.changed"), details: [selectedBackup.name]});
         }
 

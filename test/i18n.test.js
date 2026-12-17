@@ -47,7 +47,7 @@ test("runFlow messages follow locale", async () => {
         ];
         const state = createFlowState({profile: "p", command: "deploy", dryRun: false, stepTitles: ["Deploy", "b"]});
         const seen = [];
-        const renderer = {update(s) { seen.push(...s.steps[0].subLines); }, stop() {}};
+        const renderer = {update(s) { seen.push(...s.steps[0].detailLines); }, stop() {}};
         const result = await runFlow({steps, ctx: {t, abortController: new AbortController()}, state, renderer});
         assert.ok(seen.includes(t("runner.stopAfter", {title: "Deploy"})));
         assert.equal(result.stop.summary, t("runner.interrupted"));
