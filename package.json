@@ -37,7 +37,7 @@
   },
   "types": "./types/index.d.ts",
   "bin": {
-    "wherry": "./bin/wherry.js"
+    "wherry": "bin/wherry.js"
   },
   "files": [
     "bin/",
