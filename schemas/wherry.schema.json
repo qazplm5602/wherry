@@ -1,0 +1,119 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/domi/wherry/main/schemas/wherry.schema.json",
+    "title": "wherry configuration",
+    "description": "Configuration schema for wherry.config.json",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["source"],
+    "properties": {
+        "$schema": {
+            "type": "string",
+            "description": "JSON Schema URI for editor validation and autocomplete."
+        },
+        "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Local file, directory, or glob pattern to deploy (resolved relative to the config directory)."
+        },
+        "type": {
+            "type": "string",
+            "enum": ["auto", "dir", "file"],
+            "default": "auto",
+            "description": "Expected artifact kind. Use auto to detect from the resolved source."
+        },
+        "target": {
+            "type": "string",
+            "pattern": "^/.+",
+            "description": "Absolute remote target path. Can be overridden per profile via TARGET_PATH in .env.<profile>."
+        },
+        "git": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["branch"],
+            "description": "Optional git branch and clean working tree guard.",
+            "properties": {
+                "branch": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Required local git branch name."
+                }
+            }
+        },
+        "build": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional local shell command run before verifying the artifact."
+        },
+        "after": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional remote shell command run after swapping the target."
+        },
+        "health": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command"],
+            "description": "Optional post-swap remote health check.",
+            "properties": {
+                "command": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Remote shell command that exits 0 when the service is healthy."
+                },
+                "timeout": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "default": 60,
+                    "description": "Maximum seconds to wait for the health check to pass."
+                },
+                "interval": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "default": 3,
+                    "description": "Seconds between health check attempts."
+                },
+                "autoRollback": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Automatically restore the previous backup if the health check fails during deploy."
+                }
+            }
+        },
+        "backup": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Remote backup directory and retention settings.",
+            "properties": {
+                "dir": {
+                    "type": "string",
+                    "pattern": "^/.+",
+                    "description": "Absolute remote backup directory. Can be overridden per profile via BACKUP_DIR in .env.<profile>."
+                },
+                "keep": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 10,
+                    "description": "Number of recent backups to retain."
+                }
+            }
+        },
+        "ignore": {
+            "description": "Ignore file path (string) or list of rsync exclude patterns (for directory deploys).",
+            "oneOf": [
+                {
+                    "type": "string",
+                    "minLength": 1
+                },
+                {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            ]
+        }
+    }
+}

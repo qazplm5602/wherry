@@ -1,0 +1,22 @@
+{
+    "$schema": "../../schemas/wherry.schema.json",
+    "source": "./dist",
+    "type": "dir",
+    "git": {
+        "branch": "main"
+    },
+    "build": "npm run build",
+    "backup": {
+        "keep": 10
+    },
+    "ignore": [
+        ".DS_Store",
+        "*.map"
+    ],
+    "health": {
+        "command": "curl -fsS http://127.0.0.1/health",
+        "timeout": 30,
+        "interval": 2,
+        "autoRollback": true
+    }
+}
