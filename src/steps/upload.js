@@ -1,6 +1,6 @@
-import {resolve} from "node:path";
 import {runLocal} from "../lib/exec.js";
-import {buildRsyncSsh, buildVars, requireFinished, runServerScript} from "../lib/ssh.js";
+import {buildRsyncArgs, detectRsyncRemoteEscaping} from "../lib/rsync.js";
+import {buildVars, requireFinished, runServerScript} from "../lib/ssh.js";
 import {StepStop} from "../lib/stop.js";
 
 const UPLOAD_DIR_SCRIPT = `set -u
@@ -17,33 +17,10 @@ rc=$?
 exit $rc
 `;
 
-function buildIgnoreArgs(ctx) {
-    const ignore = ctx.config.ignore;
-    if (typeof ignore === "string") {
-        return [`--exclude-from=${resolve(ctx.configDir, ignore)}`];
-    }
-    if (Array.isArray(ignore)) {
-        return ignore.map(pattern => `--exclude=${pattern}`);
-    }
-    return [];
-}
-
-export function buildRsyncArgs(ctx, {dryRun}) {
-    const {artifact, config} = ctx;
-    const rsyncSshCommand = buildRsyncSsh(config.ssh);
-    const remoteTarget = `${config.ssh.host}:${config.target}.tmp`;
-    const dryRunArgs = dryRun ? ["--dry-run"] : [];
-
-    if (artifact.kind === "dir") {
-        const linkDest = ctx.server?.targetKind === "dir" ? [`--link-dest=${config.target}`] : [];
-        return ["-rlvs", "--checksum", ...dryRunArgs, ...linkDest, ...buildIgnoreArgs(ctx), "-e", rsyncSshCommand, "--", `${artifact.path}/`, `${remoteTarget}/`];
-    }
-    return ["-lvs", "--checksum", ...dryRunArgs, "-e", rsyncSshCommand, "--", artifact.path, remoteTarget];
-}
-
 async function runRsync(ctx, report, {dryRun}) {
     let count = 0;
-    const result = await runLocal(ctx, "rsync", buildRsyncArgs(ctx, {dryRun}), {
+    const rsyncEscapes = await detectRsyncRemoteEscaping(ctx);
+    const result = await runLocal(ctx, "rsync", buildRsyncArgs(ctx, {dryRun, rsyncEscapes}), {
         onLine: line => {
             count += 1;
             report.detail(line);
