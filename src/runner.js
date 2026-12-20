@@ -29,7 +29,23 @@ function createInterruptStop(t) {
     return new StepStop({kind: "abort", summary: t("runner.interrupted"), next: t("runner.interruptedNext")});
 }
 
-export async function runFlow({steps, ctx, state, renderer}) {
+function countStepStatuses(stepStates) {
+    const counts = {passed: 0, warned: 0, failed: 0, skipped: 0};
+    for (const stepState of stepStates) {
+        if (stepState.status === "done") {
+            counts.passed += 1;
+        } else if (stepState.status === "warn") {
+            counts.warned += 1;
+        } else if (stepState.status === "failed") {
+            counts.failed += 1;
+        } else if (stepState.status === "skipped") {
+            counts.skipped += 1;
+        }
+    }
+    return counts;
+}
+
+export async function runFlow({steps, ctx, state, renderer, continueOnError = false}) {
     const t = ctx.t ?? defaultTranslator;
     if (!ctx.t) {
         ctx.t = t;
@@ -37,6 +53,7 @@ export async function runFlow({steps, ctx, state, renderer}) {
     const startedAt = Date.now();
     const stateOffset = state.steps.length - steps.length;
     const startedSteps = [];
+    const failures = [];
     let interruptRequested = false;
     let currentStep = null;
     let currentStepState = null;
@@ -96,19 +113,25 @@ export async function runFlow({steps, ctx, state, renderer}) {
             update();
 
             try {
-                await step.run(ctx, createReport(currentStepState));
-                currentStepState.status = "done";
+                const stepResult = await step.run(ctx, createReport(currentStepState));
+                currentStepState.status = stepResult?.status === "warn" ? "warn" : "done";
                 currentStepState.endedAt = Date.now();
                 currentStepState.detailLines = [];
             } catch (error) {
+                const isInterrupt = interruptRequested && !step.critical;
                 // A child killed by our own abort is an interrupt, not a failure
-                stop = (interruptRequested && !step.critical) ? createInterruptStop(t) : toStepStop(error);
+                const stepStop = isInterrupt ? createInterruptStop(t) : toStepStop(error);
                 currentStepState.status = "failed";
                 currentStepState.endedAt = Date.now();
-                currentStepState.summary = [stop.summary];
-                currentStepState.detailLines = stop.details;
-                markRemainingSkipped(state);
-                break;
+                currentStepState.summary = [stepStop.summary];
+                currentStepState.detailLines = stepStop.details;
+                if (!isInterrupt && continueOnError) {
+                    failures.push({title: step.title, stop: stepStop});
+                } else {
+                    stop = stepStop;
+                    markRemainingSkipped(state);
+                    break;
+                }
             } finally {
                 update();
             }
@@ -120,7 +143,8 @@ export async function runFlow({steps, ctx, state, renderer}) {
             }
         }
 
-        const outcome = {ok: stop === null, stop, elapsedMs: Date.now() - startedAt};
+        const counts = countStepStatuses(state.steps.slice(stateOffset));
+        const outcome = {ok: stop === null && counts.failed === 0, stop, elapsedMs: Date.now() - startedAt};
         const finishCommands = [];
         const finishWarnings = [];
 
@@ -135,7 +159,7 @@ export async function runFlow({steps, ctx, state, renderer}) {
             }
         }
 
-        return {ok: outcome.ok, stop, elapsedMs: Date.now() - startedAt, finishCommands, finishWarnings};
+        return {ok: outcome.ok, stop, counts, failures, elapsedMs: Date.now() - startedAt, finishCommands, finishWarnings};
     } finally {
         process.off("SIGINT", handleInterrupt);
     }

@@ -2,6 +2,17 @@ import {defaultTranslator} from "./lib/i18n.js";
 import {afterStep} from "./steps/after.js";
 import {backupDeployStep, backupRollbackStep} from "./steps/backup.js";
 import {buildStep} from "./steps/build.js";
+import {
+    doctorConfigStep,
+    doctorGitStep,
+    doctorNodeStep,
+    doctorRemotePathsStep,
+    doctorRemoteRsyncStep,
+    doctorRemoteSshStep,
+    doctorRemoteStateStep,
+    doctorRsyncStep,
+    doctorSshStep,
+} from "./steps/doctor.js";
 import {findBackupStep} from "./steps/find-backup.js";
 import {gitDryRunStep, gitStep} from "./steps/git.js";
 import {healthStep} from "./steps/health.js";
@@ -36,4 +47,18 @@ export function createDryRunFlow(t = defaultTranslator) {
 
 export function createRollbackFlow(t = defaultTranslator) {
     return localizeSteps([prepareStep, findBackupStep, backupRollbackStep, swapStep, afterStep, healthStep], t);
+}
+
+export function createDoctorFlow({profile = null, remote = false} = {}, t = defaultTranslator) {
+    const steps = [
+        doctorNodeStep,
+        ...(profile ? [doctorConfigStep] : []),
+        doctorGitStep,
+        doctorSshStep,
+        doctorRsyncStep,
+    ];
+    if (remote) {
+        steps.push(doctorRemoteSshStep, doctorRemoteRsyncStep, doctorRemotePathsStep, doctorRemoteStateStep);
+    }
+    return localizeSteps(steps, t);
 }

@@ -121,3 +121,60 @@ test("SIGINT in a non-critical step aborts the controller", async () => {
     assert.equal(result.stop.kind, "abort");
     assert.equal(state.steps[0].status, "failed");
 });
+
+test("continueOnError runs remaining steps, collects failures and counts", async () => {
+    const steps = [
+        makeStep("a"),
+        makeStep("b", {run() { throw new StepStop({kind: "fail", summary: "bad", next: "fix it"}); }}),
+        makeStep("c", {run(ctx, report) { report.warn("heads up"); return {status: "warn"}; }}),
+        makeStep("d", {skip: true}),
+    ];
+    const {state, ctx} = setup(steps);
+    const result = await runFlow({steps, ctx, state, continueOnError: true});
+    assert.equal(result.ok, false);
+    assert.equal(result.stop, null);
+    assert.deepEqual(statuses(state), ["done", "failed", "warn", "skipped"]);
+    assert.deepEqual(result.counts, {passed: 1, warned: 1, failed: 1, skipped: 1});
+    assert.equal(result.failures.length, 1);
+    assert.equal(result.failures[0].title, "b");
+    assert.equal(result.failures[0].stop.next, "fix it");
+});
+
+test("step returning warn preserves warnings and keeps ok true", async () => {
+    const steps = [
+        makeStep("a", {
+            run(ctx, report) {
+                report.detail("transient");
+                report.warn("missing optional tool");
+                return {status: "warn"};
+            },
+        }),
+    ];
+    const {state, ctx} = setup(steps);
+    const result = await runFlow({steps, ctx, state, continueOnError: true});
+    assert.equal(result.ok, true);
+    assert.equal(result.stop, null);
+    assert.equal(state.steps[0].status, "warn");
+    assert.deepEqual(state.steps[0].detailLines, []);
+    assert.deepEqual(state.steps[0].warnings, [{line: "missing optional tool", level: "warning"}]);
+    assert.deepEqual(result.counts, {passed: 0, warned: 1, failed: 0, skipped: 0});
+});
+
+test("SIGINT stops and skips remaining steps even when continueOnError is true", async () => {
+    const steps = [
+        makeStep("a", {
+            async run(ctx) {
+                process.emit("SIGINT");
+                assert.equal(ctx.abortController.signal.aborted, true);
+                throw new Error("killed");
+            },
+        }),
+        makeStep("b"),
+    ];
+    const {state, ctx} = setup(steps);
+    const result = await runFlow({steps, ctx, state, continueOnError: true});
+    assert.equal(result.ok, false);
+    assert.equal(result.stop.kind, "abort");
+    assert.deepEqual(statuses(state), ["failed", "skipped"]);
+    assert.deepEqual(result.counts, {passed: 0, warned: 0, failed: 1, skipped: 1});
+});

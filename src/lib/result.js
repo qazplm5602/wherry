@@ -1,4 +1,7 @@
 function getCommandLabel(ctx) {
+    if (ctx.command === "doctor") {
+        return ctx.t("result.label.doctor");
+    }
     if (ctx.dryRun) {
         return ctx.t("result.label.dryRun");
     }
@@ -62,4 +65,45 @@ export function createCompleteResult(ctx, elapsedMs, {finishCommands = [], finis
 
     appendFinishLines(lines, finishCommands, finishWarnings, ctx.t);
     return {badge, tone: "green", message, elapsedMs, lines};
+}
+
+export function createDoctorResult(ctx, elapsedMs, {counts, failures = [], stop = null}) {
+    if (stop) {
+        return createStopResult(ctx, stop, {elapsedMs});
+    }
+
+    const lines = [];
+    for (const failure of failures) {
+        if (failure.stop?.next) {
+            lines.push({label: failure.title, text: failure.stop.next});
+        }
+        for (const command of (failure.stop?.commands ?? [])) {
+            lines.push({label: "", text: command, tone: "command"});
+        }
+    }
+
+    if (counts.failed > 0) {
+        const message = counts.warned > 0
+            ? ctx.t("result.doctor.summaryFailedWithWarnings", {failed: counts.failed, warned: counts.warned})
+            : ctx.t("result.doctor.summaryFailed", {failed: counts.failed});
+        return {badge: ctx.t("result.doctor.failed"), tone: "red", message, elapsedMs, lines};
+    }
+
+    if (counts.warned > 0) {
+        return {
+            badge: ctx.t("result.doctor.warning"),
+            tone: "yellow",
+            message: ctx.t("result.doctor.summaryWarning", {warned: counts.warned}),
+            elapsedMs,
+            lines,
+        };
+    }
+
+    return {
+        badge: ctx.t("result.doctor.ok"),
+        tone: "green",
+        message: ctx.t("result.doctor.summaryOk", {passed: counts.passed}),
+        elapsedMs,
+        lines,
+    };
 }

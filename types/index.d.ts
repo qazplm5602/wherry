@@ -98,7 +98,7 @@ export interface Step {
     critical: boolean;
     skip?: boolean | ((ctx: FlowContext) => boolean);
     notice?: string;
-    run(ctx: FlowContext, report: Report): Promise<void> | void;
+    run(ctx: FlowContext, report: Report): Promise<{status?: "warn"} | void> | {status?: "warn"} | void;
     onFinish?(ctx: FlowContext, outcome: StepOutcome): Promise<StepFinishResult | void> | StepFinishResult | void;
 }
 
@@ -120,7 +120,7 @@ export interface FlowContext {
 
 export interface StepState {
     title: string;
-    status: "pending" | "running" | "done" | "failed" | "skipped";
+    status: "pending" | "running" | "done" | "warn" | "failed" | "skipped";
     summary: unknown[];
     detailLines: string[];
     warnings: {line: string; level: string}[];
@@ -129,16 +129,30 @@ export interface StepState {
 }
 
 export interface FlowState {
-    header: {profile: string; command: string; dryRun: boolean; target?: string};
+    header: {profile: string | null; command: string; dryRun: boolean; remote?: boolean; target?: string};
     steps: StepState[];
     result: ResultView | null;
     mode?: "confirm" | "steps";
     confirm?: PreflightView | null;
 }
 
+export interface FlowCounts {
+    passed: number;
+    warned: number;
+    failed: number;
+    skipped: number;
+}
+
+export interface FlowFailure {
+    title: string;
+    stop: StepStop;
+}
+
 export interface FlowResult {
     ok: boolean;
     stop: StepStop | null;
+    counts: FlowCounts;
+    failures: FlowFailure[];
     elapsedMs: number;
     finishCommands: string[];
     finishWarnings: string[];
@@ -169,16 +183,26 @@ export interface ConfirmationAnswer {
 }
 
 export interface RunOptions {
-    command?: "deploy" | "rollback";
-    profile: string;
+    command?: "deploy" | "rollback" | "doctor";
+    profile?: string | null;
     targetBackup?: string | null;
     dryRun?: boolean;
+    remote?: boolean;
     cwd?: string;
     configPath?: string;
     locale?: string;
     confirm?: boolean;
     renderer?: Partial<Renderer>;
     askConfirm?: (promptText: string) => Promise<ConfirmationAnswer> | ConfirmationAnswer;
+}
+
+export interface DoctorOptions {
+    profile?: string | null;
+    remote?: boolean;
+    cwd?: string;
+    configPath?: string;
+    locale?: string;
+    renderer?: Partial<Renderer>;
 }
 
 export interface ResultView {
@@ -200,3 +224,5 @@ export function run(options?: RunOptions): Promise<RunResult>;
 export function deploy(options?: Omit<RunOptions, "command" | "dryRun">): Promise<RunResult>;
 export function dryRun(options?: Omit<RunOptions, "command" | "dryRun">): Promise<RunResult>;
 export function rollback(options?: Omit<RunOptions, "command" | "dryRun">): Promise<RunResult>;
+export function doctor(options?: DoctorOptions): Promise<RunResult>;
+export function createDoctorFlow(options?: {profile?: string | null; remote?: boolean}, t?: Translator): Step[];

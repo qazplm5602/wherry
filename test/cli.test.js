@@ -68,6 +68,29 @@ test("parseCliArgs parses deploy and rollback commands with options", () => {
         locale: "en",
         confirm: true,
     });
+
+    const doctorLocal = parseCliArgs(["doctor", "--yes"], {WHERRY_LANG: "en"});
+    assert.equal(doctorLocal.kind, "run");
+    assert.deepEqual(doctorLocal.runOptions, {
+        command: "doctor",
+        profile: null,
+        targetBackup: null,
+        dryRun: false,
+        remote: false,
+        configPath: undefined,
+        locale: "en",
+        confirm: false,
+    });
+
+    const doctorProfile = parseCliArgs(["doctor", "prod"], {WHERRY_LANG: "en"});
+    assert.equal(doctorProfile.kind, "run");
+    assert.equal(doctorProfile.runOptions.profile, "prod");
+    assert.equal(doctorProfile.runOptions.remote, false);
+
+    const doctorRemote = parseCliArgs(["doctor", "prod", "--remote"], {WHERRY_LANG: "en"});
+    assert.equal(doctorRemote.kind, "run");
+    assert.equal(doctorRemote.runOptions.profile, "prod");
+    assert.equal(doctorRemote.runOptions.remote, true);
 });
 
 test("parseCliArgs handles help and version before positional checks", () => {
@@ -75,6 +98,7 @@ test("parseCliArgs handles help and version before positional checks", () => {
     assert.equal(parseCliArgs(["--help"], {}).command, null);
     assert.equal(parseCliArgs(["deploy", "--help"], {}).command, "deploy");
     assert.equal(parseCliArgs(["rollback", "--help"], {}).command, "rollback");
+    assert.equal(parseCliArgs(["doctor", "--help"], {}).command, "doctor");
     assert.equal(parseCliArgs(["-v"], {}).kind, "version");
     assert.equal(parseCliArgs(["deploy", "--version"], {}).kind, "version");
 });
@@ -105,6 +129,29 @@ test("parseCliArgs validates unknown options, locales, and positional counts", (
     const rollbackDryRun = parseCliArgs(["rollback", "prod", "--dry-run"], {});
     assert.equal(rollbackDryRun.kind, "error");
     assert.equal(rollbackDryRun.helpCommand, "wherry rollback --help");
+
+    const doctorDryRun = parseCliArgs(["doctor", "prod", "--dry-run"], {});
+    assert.equal(doctorDryRun.kind, "error");
+    assert.equal(doctorDryRun.helpCommand, "wherry doctor --help");
+
+    const doctorRemoteNoProfile = parseCliArgs(["doctor", "--remote"], {});
+    assert.equal(doctorRemoteNoProfile.kind, "error");
+    assert.equal(doctorRemoteNoProfile.helpCommand, "wherry doctor --help");
+
+    const doctorConfigNoProfile = parseCliArgs(["doctor", "-c", "a.json"], {});
+    assert.equal(doctorConfigNoProfile.kind, "error");
+    assert.equal(doctorConfigNoProfile.helpCommand, "wherry doctor --help");
+
+    const deployRemote = parseCliArgs(["deploy", "prod", "--remote"], {});
+    assert.equal(deployRemote.kind, "error");
+    assert.equal(deployRemote.helpCommand, "wherry deploy --help");
+
+    const rollbackRemote = parseCliArgs(["rollback", "prod", "--remote"], {});
+    assert.equal(rollbackRemote.kind, "error");
+    assert.equal(rollbackRemote.helpCommand, "wherry rollback --help");
+
+    const extraDoctorArg = parseCliArgs(["doctor", "prod", "extra"], {});
+    assert.equal(extraDoctorArg.kind, "error");
 
     const emptyConfig = parseCliArgs(["deploy", "prod", "--config", "   "], {});
     assert.equal(emptyConfig.kind, "error");
@@ -145,6 +192,10 @@ test("formatUsage renders global and subcommand help", () => {
     assert.match(formatUsage(t, "deploy"), /wherry deploy <profile>/);
     assert.match(formatUsage(t, "rollback"), /wherry rollback <profile> \[backup\]/);
     assert.doesNotMatch(formatUsage(t, "rollback"), /--dry-run/);
+    assert.match(formatUsage(t, "doctor"), /wherry doctor \[profile\]/);
+    assert.match(formatUsage(t, "doctor"), /--remote/);
+    assert.doesNotMatch(formatUsage(t, "doctor"), /--dry-run/);
+    assert.match(formatUsage(t), /doctor \[profile\]/);
 });
 
 test("runCli dispatches help, version, errors, run results, and unexpected throws", async () => {

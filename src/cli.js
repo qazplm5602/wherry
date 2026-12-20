@@ -3,10 +3,11 @@ import {run} from "./index.js";
 import {createTranslator, detectLocale} from "./lib/i18n.js";
 
 const VALID_LOCALES = new Set(["en", "ko"]);
-const VALID_COMMANDS = new Set(["deploy", "rollback"]);
+const VALID_COMMANDS = new Set(["deploy", "rollback", "doctor"]);
 
 const CLI_OPTIONS = {
     "dry-run": {type: "boolean"},
+    remote: {type: "boolean"},
     config: {type: "string", short: "c"},
     yes: {type: "boolean"},
     locale: {type: "string"},
@@ -127,6 +128,16 @@ export function parseCliArgs(argv, env = process.env) {
         };
     }
 
+    if (command === "doctor" && values["dry-run"]) {
+        return {
+            kind: "error",
+            locale: resolvedLocale,
+            t,
+            message: t("cli.error.doctorDryRun"),
+            helpCommand,
+        };
+    }
+
     if (command === "rollback" && values["dry-run"]) {
         return {
             kind: "error",
@@ -137,7 +148,37 @@ export function parseCliArgs(argv, env = process.env) {
         };
     }
 
-    if (rest.length === 0) {
+    if (command !== "doctor" && values.remote) {
+        return {
+            kind: "error",
+            locale: resolvedLocale,
+            t,
+            message: t("cli.error.remoteOnlyDoctor"),
+            helpCommand,
+        };
+    }
+
+    if (command === "doctor" && values.remote && rest.length === 0) {
+        return {
+            kind: "error",
+            locale: resolvedLocale,
+            t,
+            message: t("cli.error.profileRequired"),
+            helpCommand,
+        };
+    }
+
+    if (command === "doctor" && values.config !== undefined && rest.length === 0) {
+        return {
+            kind: "error",
+            locale: resolvedLocale,
+            t,
+            message: t("cli.error.configNeedsProfile"),
+            helpCommand,
+        };
+    }
+
+    if (command !== "doctor" && rest.length === 0) {
         return {
             kind: "error",
             locale: resolvedLocale,
@@ -158,19 +199,24 @@ export function parseCliArgs(argv, env = process.env) {
         };
     }
 
+    const runOptions = {
+        command,
+        profile: rest[0] ?? null,
+        targetBackup: command === "rollback" ? (rest[1] ?? null) : null,
+        dryRun: Boolean(values["dry-run"]),
+        configPath: values.config,
+        locale: explicitLocale ?? resolvedLocale,
+        confirm: command === "doctor" ? false : !values.yes,
+    };
+    if (command === "doctor") {
+        runOptions.remote = Boolean(values.remote);
+    }
+
     return {
         kind: "run",
         locale: resolvedLocale,
         t,
-        runOptions: {
-            command,
-            profile: rest[0],
-            targetBackup: command === "rollback" ? (rest[1] ?? null) : null,
-            dryRun: Boolean(values["dry-run"]),
-            configPath: values.config,
-            locale: explicitLocale ?? resolvedLocale,
-            confirm: !values.yes,
-        },
+        runOptions,
     };
 }
 
@@ -215,19 +261,42 @@ export function formatUsage(t, command = null) {
         ].join("\n");
     }
 
+    if (command === "doctor") {
+        return [
+            `wherry doctor - ${t("cli.command.doctor")}`,
+            "",
+            `${t("cli.usage")}:`,
+            "  wherry doctor [profile] [options]",
+            "",
+            `${t("cli.options")}:`,
+            `  --remote             ${t("cli.option.remote")}`,
+            `  -c, --config <path>  ${t("cli.option.config")}`,
+            `  --locale <en|ko>     ${t("cli.option.locale")}`,
+            `  -h, --help           ${t("cli.option.help")}`,
+            "",
+            `${t("cli.examples")}:`,
+            "  wherry doctor",
+            "  wherry doctor prod",
+            "  wherry doctor prod --remote",
+        ].join("\n");
+    }
+
     return [
         `wherry - ${t("cli.tagline")}`,
         "",
         `${t("cli.usage")}:`,
         "  wherry deploy <profile> [options]",
         "  wherry rollback <profile> [backup] [options]",
+        "  wherry doctor [profile] [options]",
         "",
         `${t("cli.commands")}:`,
         `  deploy <profile>              ${t("cli.command.deploy")}`,
         `  rollback <profile> [backup]   ${t("cli.command.rollback")}`,
+        `  doctor [profile]              ${t("cli.command.doctor")}`,
         "",
         `${t("cli.options")}:`,
         `  --dry-run            ${t("cli.option.dryRun")}`,
+        `  --remote             ${t("cli.option.remote")}`,
         `  -c, --config <path>  ${t("cli.option.config")}`,
         `  --yes                ${t("cli.option.yes")}`,
         `  --locale <en|ko>     ${t("cli.option.locale")}`,
@@ -239,6 +308,8 @@ export function formatUsage(t, command = null) {
         "  wherry deploy prod",
         "  wherry rollback prod",
         "  wherry rollback prod my-app_20260410120000",
+        "  wherry doctor",
+        "  wherry doctor prod --remote",
         "",
         `${t("cli.environment")}:`,
         `  WHERRY_LANG          ${t("cli.env.lang")}`,

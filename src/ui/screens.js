@@ -4,7 +4,7 @@ const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", 
 const SPINNER_INTERVAL_MS = 80;
 const CONTENT_WIDTH = 64;
 const CONFIRM_LABEL_WIDTH = 6;
-const FINISHED_STATUSES = ["done", "failed", "skipped"];
+const FINISHED_STATUSES = ["done", "warn", "failed", "skipped"];
 const BADGE_COLORS = {green: "badgeGreen", yellow: "badgeYellow", red: "badgeRed", gray: "badgeGray"};
 const ANSI_PATTERN = /\x1b\[[0-9;?]*[A-Za-z]/y;
 const ANSI_GLOBAL_PATTERN = /\x1b\[[0-9;?]*[A-Za-z]/g;
@@ -112,9 +112,19 @@ function formatDetailLine(line) {
 }
 
 export function renderHeaderLine(state) {
-    const {profile, command, dryRun, target} = state.header;
-    const label = `${String(profile ?? "").toUpperCase()} ${command}${dryRun ? " dry-run" : ""}`;
-    const badgeColor = dryRun ? "badgeGray" : "badgeRed";
+    const {profile, command, dryRun, remote, target} = state.header;
+    const parts = [];
+    if (profile) {
+        parts.push(String(profile).toUpperCase());
+    }
+    parts.push(command === "doctor" ? (profile ? "doctor" : "DOCTOR") : command);
+    if (dryRun) {
+        parts.push("dry-run");
+    } else if (command === "doctor" && remote) {
+        parts.push("remote");
+    }
+    const label = parts.join(" ");
+    const badgeColor = (dryRun || command === "doctor") ? "badgeGray" : "badgeRed";
     const targetText = target ? `   ${colorize("yellow", target)}` : "";
     return ` ${colorize(badgeColor, ` ${label} `)}${targetText}`;
 }
@@ -126,6 +136,9 @@ function renderDivider() {
 function renderSymbol(status, now) {
     if (status === "done") {
         return colorize("green", "✔");
+    }
+    if (status === "warn") {
+        return colorize("yellow", "!");
     }
     if (status === "failed") {
         return colorize("red", "✘");
@@ -143,6 +156,9 @@ function renderSymbol(status, now) {
 function renderTitle(step) {
     if (step.status === "running") {
         return colorize("boldCyan", step.title);
+    }
+    if (step.status === "warn") {
+        return colorize("boldYellow", step.title);
     }
     if (step.status === "failed") {
         return colorize("boldRed", step.title);
@@ -176,6 +192,8 @@ export function renderStepLine(step, {now, titleWidth}) {
     let summaryText = "";
     if (step.status === "failed") {
         summaryText = colorize("red", formatPlainSummary(step.summary));
+    } else if (step.status === "warn") {
+        summaryText = colorize("yellow", formatPlainSummary(step.summary));
     } else {
         summaryText = renderSummary(step.summary);
     }
@@ -275,7 +293,7 @@ function renderBottom(state) {
 
 export function renderPlainStep(step) {
     const lines = [renderStepLine(step, {now: Date.now()})];
-    if (step.status === "failed") {
+    if (step.status === "failed" || step.status === "warn") {
         lines.push(...renderDetailLines(step));
     }
     return lines;

@@ -7,6 +7,7 @@ const CODES = {
     bold: "1",
     dim: "2",
     boldRed: "1;31",
+    boldYellow: "1;33",
     boldCyan: "1;36",
     skipped: "90;9",
     badgeRed: "1;37;41",

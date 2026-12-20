@@ -3,14 +3,14 @@ import {mkdtempSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
-import {createDeployFlow, createDryRunFlow, createRollbackFlow} from "../src/flows.js";
+import {createDeployFlow, createDoctorFlow, createDryRunFlow, createRollbackFlow} from "../src/flows.js";
 import {createTranslator} from "../src/lib/i18n.js";
-import {createCancelResult, createCompleteResult, createStopResult} from "../src/lib/result.js";
+import {createCancelResult, createCompleteResult, createDoctorResult, createStopResult} from "../src/lib/result.js";
 import {StepStop} from "../src/lib/stop.js";
 import {run} from "../src/index.js";
 import {createFlowState, runFlow} from "../src/runner.js";
 import {createRenderer} from "../src/ui/renderer.js";
-import {getDisplayWidth, renderScreen, truncateToWidth} from "../src/ui/screens.js";
+import {getDisplayWidth, renderHeaderLine, renderPlainStep, renderScreen, truncateToWidth} from "../src/ui/screens.js";
 
 const en = createTranslator("en");
 const ko = createTranslator("ko");
@@ -204,4 +204,85 @@ test("run rejects rollback with dry-run", async () => {
     assert.equal(outcome.ok, false);
     assert.equal(outcome.stop.kind, "abort");
     assert.equal(outcome.stop.summary, "Dry-run is not supported for rollback");
+});
+
+test("createDoctorFlow builds cumulative local, profile, and remote steps", () => {
+    assert.deepEqual(createDoctorFlow({}, en).map(step => step.id),
+        ["doctor-node", "doctor-git", "doctor-ssh", "doctor-rsync"]);
+    assert.deepEqual(createDoctorFlow({profile: "prod"}, en).map(step => step.id),
+        ["doctor-node", "doctor-config", "doctor-git", "doctor-ssh", "doctor-rsync"]);
+    assert.deepEqual(createDoctorFlow({profile: "prod", remote: true}, en).map(step => step.id),
+        [
+            "doctor-node",
+            "doctor-config",
+            "doctor-git",
+            "doctor-ssh",
+            "doctor-rsync",
+            "doctor-remote-ssh",
+            "doctor-remote-rsync",
+            "doctor-remote-paths",
+            "doctor-remote-state",
+        ]);
+});
+
+test("renderHeaderLine formats doctor headers cleanly", () => {
+    assert.match(renderHeaderLine({header: {profile: null, command: "doctor", dryRun: false, remote: false}}), /DOCTOR/);
+    assert.match(renderHeaderLine({header: {profile: "prod", command: "doctor", dryRun: false, remote: false}}), /PROD doctor/);
+    assert.doesNotMatch(renderHeaderLine({header: {profile: "prod", command: "doctor", dryRun: false, remote: false}}), /remote/);
+    assert.match(renderHeaderLine({header: {profile: "prod", command: "doctor", dryRun: false, remote: true}}), /PROD doctor remote/);
+});
+
+test("renderScreen and renderPlainStep handle warn status without changing deploy done output", () => {
+    const warnStep = {
+        title: "Git",
+        status: "warn",
+        summary: ["not installed"],
+        detailLines: [],
+        warnings: [{line: "optional warning", level: "warning"}],
+        startedAt: 100,
+        endedAt: 200,
+    };
+    const state = createFlowState({profile: null, command: "doctor", dryRun: false, stepTitles: ["Git"]});
+    state.steps[0] = warnStep;
+    const screen = renderScreen(state, {width: 80, now: 300, isTty: false}).join("\n");
+    assert.match(screen, /! Git/);
+    assert.match(screen, /optional warning/);
+
+    const plainWarn = renderPlainStep(warnStep).join("\n");
+    assert.match(plainWarn, /! Git/);
+    assert.match(plainWarn, /optional warning/);
+
+    const deployDoneStep = {
+        title: "Prepare server",
+        status: "done",
+        summary: ["ok"],
+        detailLines: [],
+        warnings: [{line: "recovered from .old", level: "warning"}],
+        startedAt: 100,
+        endedAt: 200,
+    };
+    const plainDone = renderPlainStep(deployDoneStep).join("\n");
+    assert.doesNotMatch(plainDone, /recovered from \.old/);
+});
+
+test("createDoctorResult formats ok, warning, and failed outcomes with hints and commands", () => {
+    const ctx = createCtx({command: "doctor"});
+    const okResult = createDoctorResult(ctx, 250, {counts: {passed: 4, warned: 0, failed: 0, skipped: 0}, failures: []});
+    assert.equal(okResult.tone, "green");
+    assert.equal(okResult.badge, "Doctor ok");
+    assert.equal(okResult.message, "4 check(s) passed");
+
+    const warnResult = createDoctorResult(ctx, 250, {counts: {passed: 3, warned: 1, failed: 0, skipped: 0}, failures: []});
+    assert.equal(warnResult.tone, "yellow");
+    assert.equal(warnResult.badge, "Doctor warning");
+    assert.equal(warnResult.message, "1 warning(s)");
+
+    const failResult = createDoctorResult(ctx, 250, {
+        counts: {passed: 2, warned: 1, failed: 1, skipped: 0},
+        failures: [{title: "Remote SSH", stop: new StepStop({kind: "fail", summary: "no", next: "check ssh", commands: ["ssh host"]})}],
+    });
+    assert.equal(failResult.tone, "red");
+    assert.equal(failResult.badge, "Doctor failed");
+    assert.equal(failResult.message, "1 check(s) failed, 1 warning(s)");
+    assert.deepEqual(failResult.lines.map(line => line.text), ["check ssh", "ssh host"]);
 });
