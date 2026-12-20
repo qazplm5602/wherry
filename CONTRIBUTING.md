@@ -55,6 +55,39 @@ contract the code is meant to follow as it gets written.
 
 See `.editorconfig` for whitespace settings.
 
+## Locales
+
+User-facing messages live in `src/locales/en.js` and `src/locales/ko.js`.
+
+- **Key parity:** Keep `en.js` and `ko.js` key sets identical (enforced by
+  `test/i18n.test.js`) and preserve `{placeholder}` names verbatim.
+- **Placeholder context:** Check what runtime value a placeholder actually
+  carries before phrasing around it (e.g., `{required}` already contains
+  `>=22`, so do not duplicate operators or units in the message).
+- **Do not translate tokens:** Keep literal CLI subcommands, flags, config
+  keys, and env var names in English (`rollback`, `doctor`, `dry-run`,
+  `--remote`, `config.git`, `SSH_HOST`).
+- **Terminal width:** Keep confirm labels and result summaries concise so they
+  fit cleanly within the UI layout (`CONFIRM_LABEL_WIDTH = 6`,
+  `CONTENT_WIDTH = 64`).
+
+### Korean (`src/locales/ko.js`)
+
+- **Tone:** Concise technical-doc style (`하십시오체`). Use active `~했습니다`
+  for actions performed by wherry and `~하세요` for user instructions.
+- **Particles:** Never attach batchim-dependent particles (`이/가`, `을/를`,
+  `은/는`, `로/으로`) directly to dynamic placeholders (`{branch}`, `{name}`,
+  `{required}`). Place dynamic values after a colon (`: {value}`), in
+  parentheses, or before a fixed noun (`{field} 값`).
+- **Glossary (one term per concept):**
+
+| Concept | Use | Avoid |
+| --- | --- | --- |
+| Deploy rollback procedure / label | `롤백` | `되돌리다`, `복원` |
+| Recovery from broken or failed state | `복구` | `복원` |
+| Modify / rename / switch | `변경` | `바꾸다` |
+| Remove files, locks, or `.old` | `삭제` | `지우다`, `정리` |
+
 ## Commits & pull requests
 
 - Use English [Conventional Commits](https://www.conventionalcommits.org/):
