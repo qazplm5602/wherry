@@ -121,7 +121,7 @@ export async function run({
         abortController: new AbortController(),
     };
     const state = createFlowState({profile: profile ?? "-", command: resolvedCommand ?? "-", dryRun, stepTitles: []});
-    state.mode = "confirm";
+    state.mode = "steps";
     state.confirm = null;
     let started = false;
 
@@ -150,15 +150,14 @@ export async function run({
         const preflight = await preparePreflight(ctx);
 
         if (!dryRun && confirm) {
+            state.mode = "confirm";
             state.confirm = preflight;
             activeRenderer.start(state);
             started = true;
             const {answer, reason} = await askConfirm(activeRenderer.renderPromptLine());
             activeRenderer.countInputLine();
             if (answer === null || answer.trim() !== profile) {
-                const cancelResult = createCancelResult(ctx, reason === "non-tty");
-                state.confirm = null;
-                finish(cancelResult);
+                finish(createCancelResult(ctx, reason === "non-tty"));
                 return {ok: false, cancelled: true, result: state.result, stop: null};
             }
             state.confirm = null;

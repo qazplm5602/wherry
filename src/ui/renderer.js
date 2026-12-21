@@ -7,6 +7,8 @@ export function createRenderer() {
     let state = null;
     let printedLineCount = 0;
     let timer = null;
+    let started = false;
+    let appliedMode = null;
     let cursorHidden = false;
     let headerPrinted = false;
     let resultPrinted = false;
@@ -57,6 +59,24 @@ export function createRenderer() {
         process.stdout.write("\x1b[?25h");
     }
 
+    // readline owns the cursor and the prompt line while confirming
+    function applyMode() {
+        if (state.mode === appliedMode) {
+            return;
+        }
+        appliedMode = state.mode;
+        if (state.mode === "confirm") {
+            clearInterval(timer);
+            timer = null;
+            restoreCursor();
+            cursorHidden = false;
+        } else {
+            process.stdout.write("\x1b[?25l");
+            cursorHidden = true;
+            timer = setInterval(draw, REDRAW_INTERVAL_MS);
+        }
+    }
+
     return {
         start(initialState) {
             state = initialState;
@@ -65,20 +85,17 @@ export function createRenderer() {
                 return;
             }
 
-            if (timer !== null) {
-                draw();
-                return;
+            if (!started) {
+                started = true;
+                process.on("exit", restoreCursor);
             }
-
-            process.stdout.write("\x1b[?25l");
-            cursorHidden = true;
-            process.on("exit", restoreCursor);
-            timer = setInterval(draw, REDRAW_INTERVAL_MS);
+            applyMode();
             draw();
         },
         update(nextState) {
             state = nextState;
             if (isTty) {
+                applyMode();
                 draw();
             } else {
                 printPlain();
@@ -95,6 +112,8 @@ export function createRenderer() {
         stop() {
             clearInterval(timer);
             timer = null;
+            started = false;
+            appliedMode = null;
             process.off("exit", restoreCursor);
             if (cursorHidden) {
                 restoreCursor();

@@ -273,9 +273,6 @@ export function isAwaitingInput(state) {
 
 function renderMiddle(state, now) {
     if (state.mode === "confirm") {
-        if (state.confirm === null) {
-            return [];
-        }
         return renderConfirmRows(state.confirm);
     }
     return renderStepLines(state.steps, now);
