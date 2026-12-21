@@ -74,6 +74,7 @@ export const en = {
     "prepare.targetState": "Remote target: {state}",
     "prepare.typeMismatch": "Local artifact is a {local} but the remote target is a {remote}",
     "prepare.unlockFailed": "Failed to release the server lock",
+    "prepare.logWriteFailed": "Could not write the server log (LOG_PATH)",
     "findBackup.changed": "The latest backup changed since you confirmed",
     "findBackup.copyFailed": "Failed to copy backup {name}",
     "upload.failed": "rsync failed with exit code {code}",

@@ -74,6 +74,7 @@ export const ko = {
     "prepare.targetState": "원격 대상: {state}",
     "prepare.typeMismatch": "로컬 아티팩트는 {local}인데 원격 대상은 {remote}입니다",
     "prepare.unlockFailed": "서버 잠금을 해제하지 못했습니다",
+    "prepare.logWriteFailed": "서버 로그를 기록하지 못했습니다 (LOG_PATH)",
     "findBackup.changed": "확인하는 사이에 최신 백업이 변경되었습니다",
     "findBackup.copyFailed": "백업을 복사하지 못했습니다: {name}",
     "upload.failed": "rsync 실행에 실패했습니다 (종료 코드 {code})",

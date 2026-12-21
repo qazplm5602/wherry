@@ -58,7 +58,9 @@ ${STATE_SCRIPT}`;
 
 const RELEASE_SCRIPT = `set -u
 if [ -n "$LOG_PATH" ]; then
-    printf '%s\n' "$LINE" >> "$LOG_PATH"
+    if ! printf '%s\n' "$LINE" >> "$LOG_PATH"; then
+        echo "LOG_WRITE=failed"
+    fi
 fi
 rm -rf -- "$LOCK_DIR"
 `;
@@ -145,6 +147,9 @@ export const prepareStep = {
             return {commands: [unlockCommand], warnings: [ctx.t("prepare.unlockFailed")]};
         }
         ctx.server.lockHeld = false;
+        if (parseServerOutput(releaseResult.stdout).get("LOG_WRITE") === "failed") {
+            return {warnings: [ctx.t("prepare.logWriteFailed")]};
+        }
         return undefined;
     },
 };

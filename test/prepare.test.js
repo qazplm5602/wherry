@@ -4,6 +4,7 @@ import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync} from "nod
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
+import {parseServerOutput} from "../src/lib/ssh.js";
 import {createReleaseScript} from "../src/steps/prepare.js";
 
 function setup(remotePath) {
@@ -23,6 +24,7 @@ test("release script only releases the lock when LOG_PATH is not set", () => {
     const result = runScript(ctx, "ok");
     assert.equal(result.status, 0);
     assert.equal(result.stderr, "");
+    assert.equal(result.stdout, "");
     assert.equal(existsSync(lockDir), false);
     assert.deepEqual(readdirSync(dir), []);
 });
@@ -42,8 +44,14 @@ test("release script treats spaces and shell syntax in LOG_PATH as plain charact
     assert.deepEqual(readdirSync(dir), ["my log $(echo x).log"]);
 });
 
-test("release script still releases the lock when the log cannot be written", () => {
+test("release script reports a failed log write but still releases the lock", () => {
     const {lockDir, ctx} = setup(base => join(base, "missing-dir", "deploy.log"));
-    runScript(ctx, "ok");
+    const result = runScript(ctx, "ok");
     assert.equal(existsSync(lockDir), false);
+    assert.equal(parseServerOutput(result.stdout).get("LOG_WRITE"), "failed");
+});
+
+test("release script does not report a successful log write", () => {
+    const {ctx} = setup(base => join(base, "deploy.log"));
+    assert.equal(parseServerOutput(runScript(ctx, "ok").stdout).get("LOG_WRITE"), undefined);
 });
