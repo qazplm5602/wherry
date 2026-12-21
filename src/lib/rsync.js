@@ -39,7 +39,7 @@ export function escapeRemotePath(remotePath) {
 function buildIgnoreArgs(ctx) {
     const ignore = ctx.config.ignore;
     if (typeof ignore === "string") {
-        return [`--exclude-from=${resolve(ctx.configDir, ignore)}`];
+        return [`--exclude-from=${resolve(ctx.config.root, ignore)}`];
     }
     if (Array.isArray(ignore)) {
         return ignore.map(pattern => `--exclude=${pattern}`);

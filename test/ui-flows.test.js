@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mkdtempSync, writeFileSync} from "node:fs";
+import {existsSync, mkdtempSync, readdirSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
@@ -133,6 +133,17 @@ test("run cancels when the profile name does not match", async () => {
     assert.equal(outcome.cancelled, true);
     assert.equal(outcome.stop, null);
     assert.equal(outcome.result.badge, "Deploy cancelled");
+    assert.equal(existsSync(join(cwd, "logs")), false);
+});
+
+test("run writes a local log only when the log block is declared", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "wherry-"));
+    writeFileSync(join(cwd, "wherry.config.json"), JSON.stringify({source: "dist", log: {}}));
+    writeFileSync(join(cwd, ".env.prod"), "SSH_HOST=example.com\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backups\n");
+    await run({command: "deploy", profile: "prod", cwd, locale: "en", renderer: createMockRenderer(), askConfirm: async () => ({answer: "nope"})});
+    const names = readdirSync(join(cwd, "logs"));
+    assert.equal(names.length, 1);
+    assert.match(names[0], /^deploy-\d{8}-\d{6}\.log$/);
 });
 
 test("run rejects unknown commands and missing profile", async () => {

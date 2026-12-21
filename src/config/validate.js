@@ -126,6 +126,25 @@ function validateBackup(backup, envConfig, t) {
     return {dir: normalizedDir, keep};
 }
 
+function validateLog(log, envConfig, root, t) {
+    if (log !== undefined && !isPlainObject(log)) {
+        throw abort(t("config.mustBeObject", {name: "log"}));
+    }
+    // Server log is opt-in: the path differs per server, so it lives in .env.<profile>
+    const remotePath = isBlank(envConfig.LOG_PATH) ? null : validateRemotePath(envConfig.LOG_PATH, "LOG_PATH", t);
+    if (log === undefined) {
+        return {dir: null, keep: null, remotePath};
+    }
+
+    const dir = validateOptionalString(log.dir, "log.dir", t) ?? "logs";
+    // Not `??`: a null meant as "unlimited" must not silently become 20 and prune logs
+    const keep = log.keep === undefined ? 20 : log.keep;
+    if (!Number.isInteger(keep) || keep < 0) {
+        throw abort(t("config.logKeep"), [t("config.got", {value: JSON.stringify(keep)})]);
+    }
+    return {dir: resolve(root, dir), keep: keep === 0 ? null : keep, remotePath};
+}
+
 function validateIgnore(ignore, t) {
     if (ignore === undefined) {
         return null;
@@ -168,11 +187,16 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
         throw abort(t("config.rootObject"), [configPath]);
     }
 
+    // Resolved against root, not cwd, so paths stay stable wherever wherry runs
+    const root = resolve(configDir, validateOptionalString(rawConfig.root, "root", t) ?? ".");
+    if (rawConfig.root !== undefined && !(existsSync(root) && statSync(root).isDirectory())) {
+        throw abort(t("config.rootNotDirectory"), [root]);
+    }
+
     if (isBlank(rawConfig.source)) {
         throw abort(t("config.nonEmptyString", {name: "source"}));
     }
-    // Resolved against the config dir (not cwd) so globs stay stable wherever wherry runs
-    const source = resolve(configDir, rawConfig.source);
+    const source = resolve(root, rawConfig.source);
 
     const type = rawConfig.type ?? "auto";
     if (!["auto", "dir", "file"].includes(type)) {
@@ -183,6 +207,7 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
     const normalizedTarget = validateRemotePath(target, "target", t);
 
     return {
+        root,
         source,
         type,
         target: normalizedTarget,
@@ -192,6 +217,7 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
         health: validateHealth(rawConfig.health, t),
         backup: validateBackup(rawConfig.backup, envConfig, t),
         ignore: validateIgnore(rawConfig.ignore, t),
+        log: validateLog(rawConfig.log, envConfig, root, t),
         ssh: validateSsh(envConfig, t),
     };
 }

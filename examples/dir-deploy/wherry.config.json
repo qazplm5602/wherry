@@ -9,6 +9,10 @@
     "backup": {
         "keep": 10
     },
+    "log": {
+        "dir": "logs",
+        "keep": 20
+    },
     "ignore": [
         ".DS_Store",
         "*.map"

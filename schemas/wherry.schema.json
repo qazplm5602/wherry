@@ -11,10 +11,15 @@
             "type": "string",
             "description": "JSON Schema URI for editor validation and autocomplete."
         },
+        "root": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Project root that relative paths (source, ignore file, log.dir) and the build/git commands use. Resolved relative to the config directory; defaults to the config directory."
+        },
         "source": {
             "type": "string",
             "minLength": 1,
-            "description": "Local file, directory, or glob pattern to deploy (resolved relative to the config directory)."
+            "description": "Local file, directory, or glob pattern to deploy (resolved relative to root)."
         },
         "type": {
             "type": "string",
@@ -95,6 +100,25 @@
                     "minimum": 1,
                     "default": 10,
                     "description": "Number of recent backups to retain."
+                }
+            }
+        },
+        "log": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Local log settings. Omit to disable local logging. The server log is opt-in via LOG_PATH in .env.<profile>.",
+            "properties": {
+                "dir": {
+                    "type": "string",
+                    "minLength": 1,
+                    "default": "logs",
+                    "description": "Local log directory (resolved relative to root)."
+                },
+                "keep": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 20,
+                    "description": "Number of recent local log files to retain. 0 keeps every log."
                 }
             }
         },

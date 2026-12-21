@@ -9,7 +9,7 @@ import {validateConfig, validateProfileName} from "./validate.js";
 const CONFIG_NAMES = ["wherry.config.json", "wherry.config.mjs"];
 const LEGACY_NAMES = ["wherry.config.js", "wherry.config.cjs"];
 
-const PLAIN_KEYS = new Set(["SSH_HOST", "SSH_PORT", "SSH_KEY", "TARGET_PATH", "BACKUP_DIR"]);
+const PLAIN_KEYS = new Set(["SSH_HOST", "SSH_PORT", "SSH_KEY", "TARGET_PATH", "BACKUP_DIR", "LOG_PATH"]);
 const SECRET_KEY_PATTERN = /(SECRET|TOKEN|PASSWORD|PASSWD|PASS|AUTH|CREDENTIAL|API_KEY|PRIVATE_KEY)/i;
 
 function abort(summary, details = []) {

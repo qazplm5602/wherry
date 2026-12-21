@@ -41,6 +41,8 @@ export const en = {
     "config.positiveNumber": "{name} must be a positive number",
     "config.got": "got: {value}",
     "config.backupKeep": "backup.keep must be an integer of 1 or more",
+    "config.logKeep": "log.keep must be an integer of 0 or more (0 keeps every log)",
+    "config.rootNotDirectory": "root must be an existing directory",
     "config.ignoreInvalid": "ignore must be a non-empty string or an array of strings",
     "config.portInvalid": "SSH_PORT must be an integer from 1 to 65535",
     "config.keyMissing": "SSH_KEY file not found",

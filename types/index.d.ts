@@ -45,6 +45,7 @@ export interface SshConfig {
 }
 
 export interface RawConfig {
+    root?: string;
     source: string;
     type?: ConfigType;
     target?: string;
@@ -54,9 +55,11 @@ export interface RawConfig {
     health?: HealthConfig;
     backup?: BackupConfig;
     ignore?: string | string[];
+    log?: {dir?: string; keep?: number};
 }
 
 export interface NormalizedConfig {
+    root: string;
     source: string;
     type: ConfigType;
     target: string;
@@ -66,6 +69,7 @@ export interface NormalizedConfig {
     health: Required<HealthConfig> | null;
     backup: {dir: string; keep: number};
     ignore: string | string[] | null;
+    log: {dir: string | null; keep: number | null; remotePath: string | null};
     ssh: SshConfig;
 }
 

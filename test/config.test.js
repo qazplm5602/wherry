@@ -107,6 +107,67 @@ test("TARGET_PATH and BACKUP_DIR override config", () => {
     assert.equal(config.backup.dir, "/bk");
 });
 
+test("root re-bases source and log.dir while the env profile stays in the config dir", async () => {
+    const dir = makeDir();
+    mkdirSync(join(dir, "deploy"));
+    writeFileSync(join(dir, "deploy", "wherry.config.json"), JSON.stringify({...RAW, root: "..", log: {dir: "out/logs"}}));
+    writeFileSync(join(dir, "deploy", ".env.prod"), "SSH_HOST=h\n");
+
+    const loadedConfig = await loadConfig({cwd: dir, profile: "prod", locale: "en"});
+    assert.equal(loadedConfig.config.root, dir);
+    assert.equal(loadedConfig.config.source, join(dir, "dist"));
+    assert.equal(loadedConfig.config.log.dir, join(dir, "out", "logs"));
+    assert.equal(loadedConfig.envPath, join(dir, "deploy", ".env.prod"));
+});
+
+test("root defaults to the config dir and local logging is off without a log block", () => {
+    const config = validateConfig(RAW, ENV, OPTS);
+    assert.equal(config.root, "/proj");
+    assert.equal(config.log.dir, null);
+    assert.equal(config.log.remotePath, null);
+});
+
+test("an empty log block enables local logging with defaults", () => {
+    const config = validateConfig({...RAW, log: {}}, ENV, OPTS);
+    assert.equal(config.log.dir, "/proj/logs");
+    assert.equal(config.log.keep, 20);
+});
+
+test("LOG_PATH enables the server log and must be an absolute remote path", () => {
+    assert.equal(validateConfig(RAW, {...ENV, LOG_PATH: "/var/log/wherry.log"}, OPTS).log.remotePath, "/var/log/wherry.log");
+    assert.equal(validateConfig(RAW, {...ENV, LOG_PATH: ""}, OPTS).log.remotePath, null);
+    assertAbort(() => validateConfig(RAW, {...ENV, LOG_PATH: "wherry.log"}, OPTS), /LOG_PATH/);
+});
+
+test("log.keep accepts a positive integer, and 0 keeps every log", () => {
+    assert.equal(validateConfig({...RAW, log: {keep: 5}}, ENV, OPTS).log.keep, 5);
+    assert.equal(validateConfig({...RAW, log: {keep: 0}}, ENV, OPTS).log.keep, null);
+    for (const bad of [-1, 1.5, "5", true, false, null]) {
+        assertAbort(() => validateConfig({...RAW, log: {keep: bad}}, ENV, OPTS), /log\.keep/);
+    }
+});
+
+test("log.dir may be absolute and root may not be a file", () => {
+    assert.equal(validateConfig({...RAW, log: {dir: "/var/wherry-logs"}}, ENV, OPTS).log.dir, "/var/wherry-logs");
+    const dir = makeDir();
+    writeFileSync(join(dir, "file.txt"), "");
+    assertAbort(() => validateConfig({...RAW, root: "file.txt"}, ENV, {...OPTS, configDir: dir}), /root/);
+});
+
+test("root and log reject invalid values", () => {
+    assertAbort(() => validateConfig({...RAW, root: ""}, ENV, OPTS), /root/);
+    for (const bad of ["logs", null, []]) {
+        assertAbort(() => validateConfig({...RAW, log: bad}, ENV, OPTS), /log/);
+    }
+    assertAbort(() => validateConfig({...RAW, log: {dir: ""}}, ENV, OPTS), /log\.dir/);
+});
+
+test("an explicit root must be an existing directory", () => {
+    const dir = makeDir();
+    assertAbort(() => validateConfig({...RAW, root: "typo"}, ENV, {...OPTS, configDir: dir}), /root/);
+    assert.equal(validateConfig({...RAW, root: "."}, ENV, {...OPTS, configDir: dir}).root, dir);
+});
+
 test("validation errors carry key paths", () => {
     assertAbort(() => validateConfig({...RAW, health: {command: "x", timeout: 0}}, ENV, OPTS), /health\.timeout/);
     assertAbort(() => validateConfig({...RAW, health: {command: "x", interval: -1}}, ENV, OPTS), /health\.interval/);

@@ -1,4 +1,3 @@
-import {join} from "node:path";
 import {loadConfig} from "./config/load.js";
 import {createDeployFlow, createDoctorFlow, createDryRunFlow, createRollbackFlow} from "./flows.js";
 import {createLogFile} from "./lib/exec.js";
@@ -145,7 +144,10 @@ export async function run({
         const loadedConfig = await loadConfig({cwd, profile, configPath, locale: resolvedLocale});
         Object.assign(ctx, loadedConfig);
         state.header.target = loadedConfig.config.target;
-        ctx.logFile = createLogFile(join(loadedConfig.configDir, "logs"), dryRun ? "dry-run" : resolvedCommand);
+        const {log} = loadedConfig.config;
+        if (log.dir !== null) {
+            ctx.logFile = createLogFile(log.dir, dryRun ? "dry-run" : resolvedCommand, log.keep);
+        }
 
         const preflight = await preparePreflight(ctx);
 

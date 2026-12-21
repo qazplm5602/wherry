@@ -16,7 +16,7 @@ test("wherry.schema.json parses and defines every RawConfig property", () => {
     const schema = readJsonFile("schemas/wherry.schema.json");
     assert.equal(schema.type, "object");
     assert.deepEqual(schema.required, ["source"]);
-    for (const key of ["$schema", "source", "type", "target", "git", "build", "after", "health", "backup", "ignore"]) {
+    for (const key of ["$schema", "root", "source", "type", "target", "git", "build", "after", "health", "backup", "ignore", "log"]) {
         assert.ok(Object.hasOwn(schema.properties, key), `missing schema property: ${key}`);
     }
 });
@@ -32,6 +32,8 @@ test("dir-deploy json example validates cleanly with its .env.example", () => {
     assert.equal(normalized.ssh.host, "deploy@example.com");
     assert.ok(normalized.target.startsWith("/"));
     assert.ok(normalized.backup.dir.startsWith("/"));
+    assert.equal(normalized.log.dir, join(exampleDir, "logs"));
+    assert.equal(normalized.log.keep, 20);
 });
 
 test("jar-deploy mjs example loads default export and validates cleanly", async () => {
@@ -45,4 +47,5 @@ test("jar-deploy mjs example loads default export and validates cleanly", async 
     assert.equal(normalized.ssh.host, "deploy@example.com");
     assert.ok(normalized.target.startsWith("/"));
     assert.ok(normalized.backup.dir.startsWith("/"));
+    assert.equal(normalized.log.dir, null);
 });

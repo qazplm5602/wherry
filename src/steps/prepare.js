@@ -4,7 +4,7 @@ import {StepStop} from "../lib/stop.js";
 
 function getLockPaths(ctx) {
     const parent = dirname(ctx.config.target);
-    return {parent, lockDir: `${parent}/wherry.lock`, logPath: `${parent}/wherry.log`};
+    return {parent, lockDir: `${parent}/wherry.lock`};
 }
 
 function buildUnlockCommand(ctx) {
@@ -57,9 +57,17 @@ rm -rf -- "$TARGET.tmp" "$TARGET.old"
 ${STATE_SCRIPT}`;
 
 const RELEASE_SCRIPT = `set -u
-echo "$LINE" >> "$LOG_PATH"
+if [ -n "$LOG_PATH" ]; then
+    printf '%s\n' "$LINE" >> "$LOG_PATH"
+fi
 rm -rf -- "$LOCK_DIR"
 `;
+
+export function createReleaseScript(ctx, result) {
+    const line = `${new Date().toISOString()} ${ctx.profile ?? ""} ${ctx.command ?? ""} ${result} ${ctx.config.target}`;
+    const vars = buildVars({LOCK_DIR: getLockPaths(ctx).lockDir, LOG_PATH: ctx.config.log.remotePath ?? "", LINE: line});
+    return `${vars}\n${RELEASE_SCRIPT}`;
+}
 
 const INSPECT_SCRIPT = `set -u
 if [ ! -d "$PARENT_DIR" ]; then
@@ -125,7 +133,6 @@ export const prepareStep = {
         if (!ctx.server?.lockHeld) {
             return undefined;
         }
-        const {lockDir, logPath} = getLockPaths(ctx);
         const unlockCommand = buildUnlockCommand(ctx);
 
         if (outcome.stop?.kind === "unknown") {
@@ -133,10 +140,7 @@ export const prepareStep = {
         }
 
         const result = outcome.ok ? "ok" : (outcome.stop?.kind ?? "fail");
-        const line = `${new Date().toISOString()} ${ctx.profile ?? ""} ${ctx.command ?? ""} ${result}`;
-        const vars = buildVars({LOCK_DIR: lockDir, LOG_PATH: logPath, LINE: line});
-        const script = `${vars}\n${RELEASE_SCRIPT}`;
-        const releaseResult = await runServerScript(ctx, script, {detached: true});
+        const releaseResult = await runServerScript(ctx, createReleaseScript(ctx, result), {detached: true});
         if (!releaseResult.finished || releaseResult.code !== 0) {
             return {commands: [unlockCommand], warnings: [ctx.t("prepare.unlockFailed")]};
         }

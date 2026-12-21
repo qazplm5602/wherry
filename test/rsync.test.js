@@ -5,9 +5,8 @@ import {buildRsyncArgs, escapeRemotePath, hasRsyncRemoteEscaping} from "../src/l
 function createCtx({artifact = {kind: "dir", path: "/build/dist"}, targetKind = "dir", ignore} = {}) {
     return {
         artifact,
-        config: {ssh: {host: "deploy@example.com"}, target: "/srv/my site", ignore},
+        config: {ssh: {host: "deploy@example.com"}, target: "/srv/my site", ignore, root: "/etc/wherry"},
         server: targetKind === null ? undefined : {targetKind},
-        configDir: "/etc/wherry",
     };
 }
 

@@ -41,6 +41,8 @@ export const ko = {
     "config.positiveNumber": "{name} 값은 양수여야 합니다",
     "config.got": "입력값: {value}",
     "config.backupKeep": "backup.keep 값은 1 이상의 정수여야 합니다",
+    "config.logKeep": "log.keep 값은 0 이상의 정수여야 합니다 (0은 전체 보관)",
+    "config.rootNotDirectory": "root 값은 존재하는 디렉터리여야 합니다",
     "config.ignoreInvalid": "ignore 값은 비어 있지 않은 문자열 또는 문자열 배열이어야 합니다",
     "config.portInvalid": "SSH_PORT 값은 1~65535 사이의 정수여야 합니다",
     "config.keyMissing": "SSH_KEY 파일을 찾을 수 없습니다",

@@ -14,6 +14,7 @@ export default {
     build: skipBuild ? undefined : `${gradleCommand} bootJar`,
     after: "sudo systemctl restart my-app",
     backup: {keep: isCi ? 10 : 5},
+    // No log block on purpose: local logging is opt-in (see dir-deploy for `log: {dir, keep}`)
     health: {
         command: "curl -fsS http://127.0.0.1:8080/actuator/health",
         timeout: 60,

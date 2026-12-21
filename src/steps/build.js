@@ -8,7 +8,7 @@ export const buildStep = {
     skip: ctx => !ctx.config.build,
     async run(ctx, report) {
         const result = await runLocal(ctx, "sh", ["-c", ctx.config.build], {
-            cwd: ctx.configDir,
+            cwd: ctx.config.root,
             onLine: line => report.detail(line),
         });
         if (result.code !== 0) {

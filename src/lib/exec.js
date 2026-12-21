@@ -24,7 +24,10 @@ export function appendLog(ctx, text) {
     }
 }
 
-export function createLogFile(logDir, commandName, {keepCount = 20} = {}) {
+// log.dir may point at a shared directory, so only prune files that match our own naming
+const WHERRY_LOG_PATTERN = /^[a-z-]+-\d{8}-\d{6}\.log$/;
+
+export function createLogFile(logDir, commandName, keepCount) {
     mkdirSync(logDir, {recursive: true});
 
     const now = new Date();
@@ -33,8 +36,13 @@ export function createLogFile(logDir, commandName, {keepCount = 20} = {}) {
     const logFile = join(logDir, `${commandName}-${datePart}-${timePart}.log`);
     writeFileSync(logFile, "");
 
+    // keepCount is required: an undefined one would slice(0) and prune every log
+    if (keepCount === null) {
+        return logFile;
+    }
+
     const entries = readdirSync(logDir)
-        .filter(fileName => fileName.endsWith(".log"))
+        .filter(fileName => WHERRY_LOG_PATTERN.test(fileName))
         .map(fileName => ({path: join(logDir, fileName), modifiedAt: statSync(join(logDir, fileName)).mtimeMs}))
         .sort((left, right) => right.modifiedAt - left.modifiedAt);
     for (const entry of entries.slice(keepCount)) {
