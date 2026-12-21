@@ -16,7 +16,7 @@ test("wherry.schema.json parses and defines every RawConfig property", () => {
     const schema = readJsonFile("schemas/wherry.schema.json");
     assert.equal(schema.type, "object");
     assert.deepEqual(schema.required, ["source"]);
-    for (const key of ["$schema", "root", "source", "type", "target", "git", "build", "after", "health", "backup", "ignore", "log"]) {
+    for (const key of ["$schema", "root", "source", "type", "git", "build", "after", "health", "backup", "ignore", "log"]) {
         assert.ok(Object.hasOwn(schema.properties, key), `missing schema property: ${key}`);
     }
 });

@@ -27,11 +27,6 @@
             "default": "auto",
             "description": "Expected artifact kind. Use auto to detect from the resolved source."
         },
-        "target": {
-            "type": "string",
-            "pattern": "^/.+",
-            "description": "Absolute remote target path. Can be overridden per profile via TARGET_PATH in .env.<profile>."
-        },
         "git": {
             "type": "object",
             "additionalProperties": false,
@@ -88,13 +83,8 @@
         "backup": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Remote backup directory and retention settings.",
+            "description": "Remote backup retention settings.",
             "properties": {
-                "dir": {
-                    "type": "string",
-                    "pattern": "^/.+",
-                    "description": "Absolute remote backup directory. Can be overridden per profile via BACKUP_DIR in .env.<profile>."
-                },
                 "keep": {
                     "type": "integer",
                     "minimum": 1,

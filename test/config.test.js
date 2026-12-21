@@ -11,8 +11,8 @@ function makeDir() {
     return mkdtempSync(join(tmpdir(), "wherry-config-"));
 }
 
-const RAW = {source: "dist", target: "/srv/app", backup: {dir: "/srv/backup"}};
-const ENV = {SSH_HOST: "deploy@example.com"};
+const RAW = {source: "dist"};
+const ENV = {SSH_HOST: "deploy@example.com", TARGET_PATH: "/srv/app", BACKUP_DIR: "/srv/backup"};
 const OPTS = {configDir: "/proj", configPath: "/proj/wherry.config.json"};
 
 function assertAbort(fn, pattern) {
@@ -27,7 +27,7 @@ function assertAbort(fn, pattern) {
 test("loads .json config with env profile", async () => {
     const dir = makeDir();
     writeFileSync(join(dir, "wherry.config.json"), JSON.stringify({...RAW, ignore: ["*.map"]}));
-    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h.example.com\nSSH_PORT=2222\n");
+    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h.example.com\nSSH_PORT=2222\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
 
     const loadedConfig = await loadConfig({cwd: dir, profile: "prod", locale: "en"});
     assert.equal(loadedConfig.config.source, join(dir, "dist"));
@@ -42,7 +42,7 @@ test("loads .mjs config from deploy/ and resolves source against configDir", asy
     const dir = makeDir();
     mkdirSync(join(dir, "deploy"));
     writeFileSync(join(dir, "deploy", "wherry.config.mjs"), `export default ${JSON.stringify({...RAW, source: "../build/*.js"})};\n`);
-    writeFileSync(join(dir, "deploy", ".env.stg"), "SSH_HOST=h\n");
+    writeFileSync(join(dir, "deploy", ".env.stg"), "SSH_HOST=h\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
 
     const loadedConfig = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
     assert.equal(loadedConfig.configDir, join(dir, "deploy"));
@@ -52,7 +52,7 @@ test("loads .mjs config from deploy/ and resolves source against configDir", asy
 test("mjs with bare import is reported", async () => {
     const dir = makeDir();
     writeFileSync(join(dir, "wherry.config.mjs"), "import x from \"nonexistent-pkg\";\nexport default x;\n");
-    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h\n");
+    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
     await assert.rejects(loadConfig({cwd: dir, profile: "prod", locale: "en"}), error => {
         assert.ok(error instanceof StepStop);
         assert.match(error.summary, /Package imports/);
@@ -87,7 +87,7 @@ test("no config file aborts", () => {
 test("invalid json names the file", async () => {
     const dir = makeDir();
     writeFileSync(join(dir, "wherry.config.json"), "{oops");
-    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h\n");
+    writeFileSync(join(dir, ".env.prod"), "SSH_HOST=h\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
     await assert.rejects(loadConfig({cwd: dir, profile: "prod", locale: "en"}), /wherry\.config\.json/);
 });
 
@@ -101,7 +101,7 @@ test("env profile parsing and missing file", () => {
     assertAbort(() => loadEnvProfile(dir, "../x"), /profile/i);
 });
 
-test("TARGET_PATH and BACKUP_DIR override config", () => {
+test("TARGET_PATH and BACKUP_DIR come from env", () => {
     const config = validateConfig(RAW, {...ENV, TARGET_PATH: "/other", BACKUP_DIR: "/bk"}, OPTS);
     assert.equal(config.target, "/other");
     assert.equal(config.backup.dir, "/bk");
@@ -111,7 +111,7 @@ test("root re-bases source and log.dir while the env profile stays in the config
     const dir = makeDir();
     mkdirSync(join(dir, "deploy"));
     writeFileSync(join(dir, "deploy", "wherry.config.json"), JSON.stringify({...RAW, root: "..", log: {dir: "out/logs"}}));
-    writeFileSync(join(dir, "deploy", ".env.prod"), "SSH_HOST=h\n");
+    writeFileSync(join(dir, "deploy", ".env.prod"), "SSH_HOST=h\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
 
     const loadedConfig = await loadConfig({cwd: dir, profile: "prod", locale: "en"});
     assert.equal(loadedConfig.config.root, dir);
@@ -172,15 +172,16 @@ test("validation errors carry key paths", () => {
     assertAbort(() => validateConfig({...RAW, health: {command: "x", timeout: 0}}, ENV, OPTS), /health\.timeout/);
     assertAbort(() => validateConfig({...RAW, health: {command: "x", interval: -1}}, ENV, OPTS), /health\.interval/);
     assertAbort(() => validateConfig({...RAW, health: {}}, ENV, OPTS), /health\.command/);
-    assertAbort(() => validateConfig({...RAW, backup: {dir: "/b", keep: 0}}, ENV, OPTS), /backup\.keep/);
-    assertAbort(() => validateConfig({...RAW, backup: undefined}, ENV, OPTS), /backup\.dir/);
-    assertAbort(() => validateConfig({...RAW, target: undefined}, ENV, OPTS), /target/);
+    assertAbort(() => validateConfig({...RAW, backup: {keep: 0}}, ENV, OPTS), /backup\.keep/);
+    assertAbort(() => validateConfig({...RAW, backup: {keep: null}}, ENV, OPTS), /backup\.keep/);
+    assertAbort(() => validateConfig(RAW, {...ENV, BACKUP_DIR: undefined}, OPTS), /BACKUP_DIR/);
+    assertAbort(() => validateConfig(RAW, {...ENV, TARGET_PATH: undefined}, OPTS), /TARGET_PATH/);
     assertAbort(() => validateConfig({...RAW, type: "zip"}, ENV, OPTS), /type/);
     assertAbort(() => validateConfig({...RAW, git: {}}, ENV, OPTS), /git\.branch/);
     assertAbort(() => validateConfig({...RAW, source: ""}, ENV, OPTS), /source/);
     assertAbort(() => validateConfig(RAW, {...ENV, SSH_PORT: "70000"}, OPTS), /SSH_PORT/);
     assertAbort(() => validateConfig(RAW, {...ENV, SSH_PORT: "abc"}, OPTS), /SSH_PORT/);
-    assertAbort(() => validateConfig(RAW, {}, OPTS), /SSH_HOST/);
+    assertAbort(() => validateConfig(RAW, {TARGET_PATH: "/srv/app", BACKUP_DIR: "/srv/backup"}, OPTS), /SSH_HOST/);
     assertAbort(() => validateConfig(RAW, {...ENV, SSH_KEY: "/no/such/key"}, OPTS), /SSH_KEY/);
 });
 

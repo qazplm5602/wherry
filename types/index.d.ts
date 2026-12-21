@@ -34,7 +34,6 @@ export interface HealthConfig {
 }
 
 export interface BackupConfig {
-    dir?: string;
     keep?: number;
 }
 
@@ -48,7 +47,6 @@ export interface RawConfig {
     root?: string;
     source: string;
     type?: ConfigType;
-    target?: string;
     git?: {branch: string};
     build?: string;
     after?: string;

@@ -116,10 +116,10 @@ function validateBackup(backup, envConfig, t) {
     if (backup !== undefined && !isPlainObject(backup)) {
         throw abort(t("config.mustBeObject", {name: "backup"}));
     }
-    const dir = envConfig.BACKUP_DIR || backup?.dir;
-    const normalizedDir = validateRemotePath(dir, "backup.dir", t);
+    const normalizedDir = validateRemotePath(envConfig.BACKUP_DIR, "BACKUP_DIR", t);
 
-    const keep = backup?.keep ?? 10;
+    // Not `??`: a null must fail validation instead of silently becoming 10
+    const keep = backup?.keep === undefined ? 10 : backup.keep;
     if (!Number.isInteger(keep) || keep < 1) {
         throw abort(t("config.backupKeep"), [t("config.got", {value: JSON.stringify(keep)})]);
     }
@@ -203,8 +203,7 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
         throw abort(t("config.typeInvalid"), [t("config.got", {value: JSON.stringify(type)})]);
     }
 
-    const target = envConfig.TARGET_PATH || rawConfig.target;
-    const normalizedTarget = validateRemotePath(target, "target", t);
+    const normalizedTarget = validateRemotePath(envConfig.TARGET_PATH, "TARGET_PATH", t);
 
     return {
         root,
