@@ -53,7 +53,7 @@ export const ko = {
     "git.commitOrStash": "먼저 변경 사항을 커밋하거나 stash하세요",
     "git.ahead": "푸시되지 않은 로컬 커밋이 {count}개 있습니다",
     "git.pushFirst": "배포하기 전에 커밋을 푸시하세요",
-    "git.behindDryRun": "origin보다 커밋이 {count}개 뒤처져 있습니다. 실제 배포에서는 pull합니다",
+    "git.behindDryRun": "origin에 새 커밋이 {count}개 있습니다. 실제 배포 시 pull 후 진행합니다",
     "git.pulled": "커밋 {count}개를 pull했습니다",
     "build.failed": "빌드에 실패했습니다 (종료 코드 {code})",
     "artifact.notFound": "아티팩트를 찾을 수 없습니다",
