@@ -47,6 +47,7 @@ export const ko = {
     "config.portInvalid": "SSH_PORT 값은 1~65535 사이의 정수여야 합니다",
     "config.keyMissing": "SSH_KEY 파일을 찾을 수 없습니다",
     "config.rootObject": "설정은 객체 형태여야 합니다",
+    "config.unknownKeys": "알 수 없는 설정 키가 있습니다",
     "config.typeInvalid": "type 값은 \"auto\", \"dir\", \"file\" 중 하나여야 합니다",
     "git.commandFailed": "git {args} 실행에 실패했습니다",
     "git.wrongBranch": "{expected} 브랜치에서 실행해야 합니다 (현재 {actual})",

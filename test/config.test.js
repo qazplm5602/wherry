@@ -185,6 +185,12 @@ test("validation errors carry key paths", () => {
     assertAbort(() => validateConfig(RAW, {...ENV, SSH_KEY: "/no/such/key"}, OPTS), /SSH_KEY/);
 });
 
+test("unknown keys abort with their full paths", () => {
+    assertAbort(() => validateConfig({...RAW, bakup: {keep: 3}, git: {branch: "main", typo: 1}}, ENV, OPTS), /bakup git\.typo/);
+    assertAbort(() => validateConfig({...RAW, constructor: 1}, ENV, OPTS), /constructor/);
+    assert.doesNotThrow(() => validateConfig({...RAW, $schema: "./wherry.schema.json", ignore: ["*.map"]}, ENV, OPTS));
+});
+
 test("accepts existing SSH_KEY and health defaults", () => {
     const dir = makeDir();
     const key = join(dir, "id");

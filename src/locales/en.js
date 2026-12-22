@@ -47,6 +47,7 @@ export const en = {
     "config.portInvalid": "SSH_PORT must be an integer from 1 to 65535",
     "config.keyMissing": "SSH_KEY file not found",
     "config.rootObject": "Config root must be an object",
+    "config.unknownKeys": "Unknown keys in config",
     "config.typeInvalid": "type must be \"auto\", \"dir\", or \"file\"",
     "git.commandFailed": "git {args} failed",
     "git.wrongBranch": "Current branch is {actual}, expected {expected}",

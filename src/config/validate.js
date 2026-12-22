@@ -1,6 +1,7 @@
 import {existsSync, statSync} from "node:fs";
 import {homedir} from "node:os";
 import {join, posix, resolve} from "node:path";
+import schema from "../../schemas/wherry.schema.json" with {type: "json"};
 import {defaultTranslator} from "../lib/i18n.js";
 import {StepStop} from "../lib/stop.js";
 
@@ -14,6 +15,15 @@ function isBlank(value) {
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function findUnknownKeys(value, schemaNode, prefix = "") {
+    if (!isPlainObject(value) || !schemaNode.properties) {
+        return [];
+    }
+    return Object.entries(value).flatMap(([key, child]) => Object.hasOwn(schemaNode.properties, key)
+        ? findUnknownKeys(child, schemaNode.properties[key], `${prefix}${key}.`)
+        : [`${prefix}${key}`]);
 }
 
 export function validateProfileName(profile, t = defaultTranslator) {
@@ -47,6 +57,7 @@ export function validateRemotePath(pathValue, fieldName, t = defaultTranslator) 
     if (/[\x00\n\r]/.test(pathValue)) {
         throw abort(t("config.fieldControlChars", {field: fieldName}));
     }
+    
     const segments = pathValue.split("/").slice(1);
     if (segments.at(-1) === "") {
         segments.pop();
@@ -57,6 +68,7 @@ export function validateRemotePath(pathValue, fieldName, t = defaultTranslator) 
     if (posix.normalize(pathValue) === "/") {
         throw abort(t("config.fieldNotRoot", {field: fieldName}));
     }
+    
     return pathValue.replace(/\/+$/, "");
 }
 
@@ -185,6 +197,12 @@ function validateSsh(envConfig, t) {
 export function validateConfig(rawConfig, envConfig, {configDir, configPath, t = defaultTranslator}) {
     if (!isPlainObject(rawConfig)) {
         throw abort(t("config.rootObject"), [configPath]);
+    }
+
+    // A misspelled key would otherwise be ignored and its default applied
+    const unknownKeys = findUnknownKeys(rawConfig, schema);
+    if (unknownKeys.length > 0) {
+        throw abort(t("config.unknownKeys"), unknownKeys);
     }
 
     // Resolved against root, not cwd, so paths stay stable wherever wherry runs
