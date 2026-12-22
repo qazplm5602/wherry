@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {test} from "node:test";
 import {buildRsyncArgs, escapeRemotePath, hasRsyncRemoteEscaping} from "../src/lib/rsync.js";
 
@@ -46,30 +50,30 @@ test("buildRsyncArgs never passes -s or --protect-args, which openrsync rejects"
     }
 });
 
-test("buildRsyncArgs escapes the remote target and link-dest when rsync does not", () => {
+test("buildRsyncArgs escapes the remote target and copy-dest when rsync does not", () => {
     const args = buildRsyncArgs(createCtx(), {dryRun: false, rsyncEscapes: false});
-    assert.ok(args.includes("--link-dest=/srv/my\\ site"));
+    assert.ok(args.includes("--copy-dest=/srv/my\\ site"));
     assert.equal(args.at(-1), "deploy@example.com:/srv/my\\ site.tmp/");
 });
 
 test("buildRsyncArgs passes paths raw when rsync escapes them itself", () => {
     const args = buildRsyncArgs(createCtx(), {dryRun: false, rsyncEscapes: true});
-    assert.ok(args.includes("--link-dest=/srv/my site"));
+    assert.ok(args.includes("--copy-dest=/srv/my site"));
     assert.equal(args.at(-1), "deploy@example.com:/srv/my site.tmp/");
 });
 
-test("buildRsyncArgs adds --dry-run and omits link-dest without an existing dir target", () => {
+test("buildRsyncArgs adds --dry-run and omits copy-dest without an existing dir target", () => {
     const args = buildRsyncArgs(createCtx({targetKind: null}), {dryRun: true, rsyncEscapes: true});
     assert.ok(args.includes("--dry-run"));
-    assert.ok(!args.some(item => item.startsWith("--link-dest=")));
+    assert.ok(!args.some(item => item.startsWith("--copy-dest=")));
 });
 
-test("buildRsyncArgs for a file has no trailing slash, link-dest, or ignore options", () => {
+test("buildRsyncArgs for a file has no trailing slash, copy-dest, or ignore options", () => {
     const ctx = createCtx({artifact: {kind: "file", path: "/build/app.jar"}, ignore: ["*.map"]});
     const args = buildRsyncArgs(ctx, {dryRun: false, rsyncEscapes: false});
     assert.equal(args.at(-2), "/build/app.jar");
     assert.equal(args.at(-1), "deploy@example.com:/srv/my\\ site.tmp");
-    assert.ok(!args.some(item => item.startsWith("--link-dest=") || item.startsWith("--exclude")));
+    assert.ok(!args.some(item => item.startsWith("--copy-dest=") || item.startsWith("--exclude")));
 });
 
 test("buildRsyncArgs maps ignore patterns and ignore files to exclude options", () => {
@@ -77,4 +81,27 @@ test("buildRsyncArgs maps ignore patterns and ignore files to exclude options", 
     assert.ok(patternArgs.includes("--exclude=*.map") && patternArgs.includes("--exclude=.git"));
     const fileArgs = buildRsyncArgs(createCtx({ignore: ".deployignore"}), {dryRun: false, rsyncEscapes: true});
     assert.ok(fileArgs.includes("--exclude-from=/etc/wherry/.deployignore"));
+});
+
+const hasLocalRsync = spawnSync("rsync", ["--version"]).status === 0;
+
+test("changing permissions on an uploaded file leaves the live file untouched", {skip: !hasLocalRsync}, t => {
+    const root = mkdtempSync(join(tmpdir(), "wherry-rsync-"));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    const [artifact, target, tmpTarget] = ["artifact", "target", "target.tmp"].map(name => join(root, name));
+    for (const dir of [artifact, target]) {
+        mkdirSync(dir);
+        writeFileSync(join(dir, "run.sh"), "echo ok\n");
+    }
+    chmodSync(join(target, "run.sh"), 0o755);
+
+    const ctx = createCtx({artifact: {kind: "dir", path: artifact}});
+    ctx.config.target = target;
+    // Forward --link-dest too, so that going back to it fails this test
+    const reuseArgs = buildRsyncArgs(ctx, {dryRun: false, rsyncEscapes: true}).filter(item => /^--(copy|link)-dest=/.test(item));
+    const result = spawnSync("rsync", ["-r", "--checksum", ...reuseArgs, `${artifact}/`, `${tmpTarget}/`], {encoding: "utf8"});
+    assert.equal(result.status, 0, result.stderr);
+    chmodSync(join(tmpTarget, "run.sh"), 0o644);
+
+    assert.equal(statSync(join(target, "run.sh")).mode & 0o777, 0o755);
 });

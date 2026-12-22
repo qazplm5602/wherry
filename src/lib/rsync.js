@@ -55,8 +55,9 @@ export function buildRsyncArgs(ctx, {dryRun, rsyncEscapes}) {
     const dryRunArgs = dryRun ? ["--dry-run"] : [];
 
     if (artifact.kind === "dir") {
-        const linkDestinationArgs = ctx.server?.targetKind === "dir" ? [`--link-dest=${remotePath}`] : [];
-        return ["-rlv", "--checksum", ...dryRunArgs, ...linkDestinationArgs, ...buildIgnoreArgs(ctx), "-e", rsyncSshCommand, "--", `${artifact.path}/`, `${remoteTarget}/`];
+        // Not --link-dest: the chmod after upload would reach the live files through shared inodes
+        const copyDestinationArgs = ctx.server?.targetKind === "dir" ? [`--copy-dest=${remotePath}`] : [];
+        return ["-rlv", "--checksum", ...dryRunArgs, ...copyDestinationArgs, ...buildIgnoreArgs(ctx), "-e", rsyncSshCommand, "--", `${artifact.path}/`, `${remoteTarget}/`];
     }
     return ["-lv", "--checksum", ...dryRunArgs, "-e", rsyncSshCommand, "--", artifact.path, remoteTarget];
 }
