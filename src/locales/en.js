@@ -189,7 +189,7 @@ export const en = {
     "run.unknownCommand": "Unknown command: {command}",
     "run.rollbackDryRunUnsupported": "Dry-run is not supported for rollback",
     "run.profileRequired": "A profile is required",
-    "cli.tagline": "SSH deploy & rollback for existing servers",
+    "cli.tagline": "SSH deploy & rollback for environments without CI",
     "cli.usage": "Usage",
     "cli.commands": "Commands",
     "cli.options": "Options",

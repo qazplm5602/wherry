@@ -1,7 +1,7 @@
 # Contributing to wherry
 
-Thanks for your interest! wherry is in early design, so the rules below are the
-contract the code is meant to follow as it gets written.
+Thanks for your interest! wherry is pre-release. The rules below are the
+contract the code follows.
 
 ## Core principles
 
@@ -96,8 +96,7 @@ User-facing messages live in `src/locales/en.js` and `src/locales/ko.js`.
 - Never commit secrets. `.env` and `.env.*` are git-ignored (only
   `.env.example` is tracked).
 
-## AI assistance policy
+## AI assistance
 
-AI tools are welcome. However, you must understand every line you submit and be
-able to explain and defend it in review. Write PR descriptions in your own
-words; do not paste unreviewed model output.
+AI-assisted contributions are welcome. Just give your changes a quick review and
+run `npm test` before opening a PR.

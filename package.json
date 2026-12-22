@@ -1,7 +1,7 @@
 {
   "name": "wherry",
   "version": "0.0.1",
-  "description": "SSH deploy & rollback for existing servers. Zero dependencies, no server changes.",
+  "description": "SSH deploy & rollback for environments without CI",
   "keywords": [
     "deploy",
     "deployment",

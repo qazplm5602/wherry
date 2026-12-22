@@ -189,7 +189,7 @@ export const ko = {
     "run.unknownCommand": "알 수 없는 명령입니다: {command}",
     "run.rollbackDryRunUnsupported": "rollback에서는 dry-run을 지원하지 않습니다",
     "run.profileRequired": "프로필이 필요합니다",
-    "cli.tagline": "기존 서버에 SSH로 배포하고 롤백하는 도구",
+    "cli.tagline": "CI 없는 환경을 위한 SSH 배포/롤백 도구",
     "cli.usage": "사용법",
     "cli.commands": "명령",
     "cli.options": "옵션",

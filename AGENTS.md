@@ -7,7 +7,8 @@ architecture boundaries, code conventions, and commit style. Read it first.
 
 ## Project state
 
-Early scaffolding. Do not describe unimplemented features as working.
+Pre-release: `deploy`, `rollback`, and `doctor` are implemented. Do not describe
+unimplemented features as working.
 
 ## Verification
 
