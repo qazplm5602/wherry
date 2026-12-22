@@ -254,7 +254,7 @@ test("bin/wherry.js subprocess E2E checks", () => {
 
     const helpResult = runBin([]);
     assert.equal(helpResult.status, 0);
-    assert.match(helpResult.stdout, /wherry deploy <profile>/);
+    assert.match(helpResult.stdout, /wherry <command> \[options\]/);
 
     const koErrorResult = runBin(["--locale", "ko", "--bad-flag"]);
     assert.equal(koErrorResult.status, 2);
