@@ -80,15 +80,15 @@ npx wherry --help
 **2. 서버 정보.** 같은 폴더에 `.env.prod`를 만들고 `.gitignore`에 `.env.*`를 추가합니다.
 
 ```ini
-SSH_HOST=deploy@example.com
+SSH_HOST=user@host
 TARGET_PATH=/var/www/my-app
-BACKUP_DIR=/home/deploy/backups/my-app
+BACKUP_DIR=/home/user/backups/my-app
 ```
 
 **3. 백업 폴더.** wherry가 만들지 않으므로 직접 만듭니다.
 
 ```sh
-ssh deploy@example.com mkdir -p /home/deploy/backups/my-app
+ssh user@host mkdir -p /home/user/backups/my-app
 ```
 
 **4. 진단, 미리 보기, 배포.** SSH 사용자에게 `TARGET_PATH` 부모 폴더의 쓰기 권한이 필요합니다.

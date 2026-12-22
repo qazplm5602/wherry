@@ -80,15 +80,15 @@ npx wherry --help
 **2. Server.** Create `.env.prod` next to it, and add `.env.*` to `.gitignore`:
 
 ```ini
-SSH_HOST=deploy@example.com
+SSH_HOST=user@host
 TARGET_PATH=/var/www/my-app
-BACKUP_DIR=/home/deploy/backups/my-app
+BACKUP_DIR=/home/user/backups/my-app
 ```
 
 **3. Backup directory.** wherry does not create it:
 
 ```sh
-ssh deploy@example.com mkdir -p /home/deploy/backups/my-app
+ssh user@host mkdir -p /home/user/backups/my-app
 ```
 
 **4. Check, preview, deploy.** The SSH user needs write access to the parent of `TARGET_PATH`.

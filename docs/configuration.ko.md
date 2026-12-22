@@ -17,9 +17,9 @@ wherry는 파일 두 개를 읽습니다. 설정 파일에는 무엇을 배포�
 같은 폴더의 `.env.prod`:
 
 ```ini
-SSH_HOST=deploy@example.com
+SSH_HOST=user@host
 TARGET_PATH=/var/www/my-app
-BACKUP_DIR=/home/deploy/backups/my-app
+BACKUP_DIR=/home/user/backups/my-app
 ```
 
 전체 예시는 [examples/](../examples/)에 있습니다.

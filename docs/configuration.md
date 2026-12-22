@@ -17,9 +17,9 @@ wherry reads two files: a config file that says what to deploy, and `.env.<profi
 `.env.prod`, in the same directory:
 
 ```ini
-SSH_HOST=deploy@example.com
+SSH_HOST=user@host
 TARGET_PATH=/var/www/my-app
-BACKUP_DIR=/home/deploy/backups/my-app
+BACKUP_DIR=/home/user/backups/my-app
 ```
 
 Full examples are in [examples/](../examples/).
