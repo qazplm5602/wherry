@@ -50,9 +50,9 @@ Output of `wherry doctor`, which checks your local setup:
 
 Built for environments where you can't run CI or install large tools on the server.
 
-- **Deploys in place**: no symlinks or release directories.
-- **One-command rollback**: each deploy backs up the previous version.
-- **Guards against mistakes**: type the profile name to start a deploy.
+- **In-place deploys**: no symlinks or release directories.
+- **Local builds**: only the output is uploaded, so the server needs no Git or build tools.
+- **Backup and rollback**: each deploy backs up the previous version, and one command rolls back to it.
 - **Zero npm dependencies**: only Node.js built-ins.
 
 ## Requirements
