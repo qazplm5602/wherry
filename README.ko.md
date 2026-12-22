@@ -9,7 +9,21 @@
 </p>
 
 <p align="center">
-  <a href="./README.md">English</a> | 한국어
+  <a href="#빠른-시작">빠른 시작</a> ·
+  <a href="./docs/cli.ko.md">CLI</a> ·
+  <a href="./docs/configuration.ko.md">설정</a> ·
+  <a href="./examples/">예제</a>
+</p>
+
+<p align="center">
+  <sub><a href="./README.md">🇺🇸 English</a> | 🇰🇷 한국어</sub>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/wherry"><img src="https://img.shields.io/npm/v/wherry?logo=npm&style=flat-square" alt="npm version" /></a>
+  <a href="./package.json"><img src="https://img.shields.io/node/v/wherry?logo=nodedotjs&style=flat-square" alt="node version" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/npm/l/wherry?style=flat-square" alt="license" /></a>
+  <a href="./package.json"><img src="https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square" alt="zero dependencies" /></a>
 </p>
 
 > **상태: 출시 전.** 동작이 변경될 수 있습니다.
