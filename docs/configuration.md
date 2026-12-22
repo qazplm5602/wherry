@@ -2,7 +2,7 @@
 
 English | [한국어](./configuration.ko.md)
 
-wherry reads two files: a config file that says what to deploy, and `.env.<profile>` that says where. For commands and flags, see [CLI](./cli.md).
+wherry reads two files: a config file that says what to deploy, and `.env.<profile>` that says where. For commands and options, see [CLI](./cli.md).
 
 ## Minimal example
 
@@ -36,7 +36,7 @@ Without `-c`, wherry looks for `wherry.config.json` or `wherry.config.mjs` in th
 | --- | --- |
 | Config file | What to deploy and how: [all keys](#keys) |
 | `.env.<profile>` | Server address and server paths |
-| Command line | Profile name, config path, language, `--dry-run`, `--yes` |
+| Command line | Profile name, config path, language, and command options such as `--dry-run` and `--yes` |
 
 Server values are read only from the `.env.<profile>` file next to the config file. Shell environment variables such as `SSH_HOST` are ignored, so a CI job has to write this file. Values in the file are not exported to `build` either.
 
@@ -73,8 +73,8 @@ wherry does not create `BACKUP_DIR`. If it is missing and the target already exi
 | `after` | string | off | Server command run after the swap |
 | `health` | object | off | Health check after `after` |
 | `health.command` | string | required in `health` | Server command that exits 0 when healthy |
-| `health.timeout` | number (seconds) | `60` | How long to keep retrying |
-| `health.interval` | number (seconds) | `3` | Wait between attempts |
+| `health.timeout` | number above 0 (seconds) | `60` | How long to keep retrying |
+| `health.interval` | number above 0 (seconds) | `3` | Wait between attempts |
 | `health.autoRollback` | boolean | `false` | Roll back when a deploy fails the check |
 | `backup` | object | `{}` | Backup retention |
 | `backup.keep` | integer, 1 or more | `10` | Backups to keep |
@@ -131,11 +131,11 @@ wherry retries `health.command` every `interval` seconds until it succeeds or `t
 
 ### `backup`
 
-Each deploy copies the current target to `BACKUP_DIR` as `<name>_<YYYYMMDDHHmmss>`, using server time. A rollback saves the state it replaces as `rollback_<name>_<YYYYMMDDHHmmss>`. `backup.keep` applies to each of the two groups separately.
+Each deploy copies the current target to `BACKUP_DIR` as `<name>_<YYYYMMDDHHmmss>`, using server time. `<name>` is the last part of `TARGET_PATH`: `/var/www/my-app` gives `my-app_20260410120000`. A rollback saves the state it replaces as `rollback_<name>_<YYYYMMDDHHmmss>`. `backup.keep` applies to each of the two groups separately.
 
 ### `ignore`
 
-A string is a path to an exclude file (relative to `root`). An array is a list of patterns. Both use rsync exclude syntax and apply only to directory deploys.
+A string is a path to an exclude file (relative to `root`). An array is a list of patterns. Both use rsync exclude syntax and apply only to directory deploys. An empty string or array is an error, so leave the key out if you exclude nothing.
 
 ```json
 {
@@ -146,11 +146,11 @@ A string is a path to an exclude file (relative to `root`). An array is a list o
 
 ### `log`
 
-Local logs are off unless `log` is present. `"log": {}` turns them on with the defaults. Each deploy, dry-run, or rollback writes `<command>-<date>-<time>.log` with command output, including the rsync file list.
+Local logs are off unless `log` is present. `"log": {}` turns them on with the defaults. Each deploy, dry-run, or rollback writes `<command>-<date>-<time>.log` with command output, including the rsync file list. The time is local. `log.keep` counts all three kinds together. `doctor` writes no log.
 
 With `git` set, add the log directory to `.gitignore`. The log is created before the clean-tree check.
 
-Values of other keys in `.env.<profile>` whose names look secret (such as `*_TOKEN` or `*_PASSWORD`, 4 characters or more) are masked in local logs.
+Values of other keys in `.env.<profile>` whose names look secret (such as `*_TOKEN` or `*_PASSWORD`) are masked in local logs if the value is at least 4 characters long.
 
 ## `.mjs` config
 

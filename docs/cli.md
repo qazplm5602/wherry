@@ -71,6 +71,7 @@ If it fails:
 - At step 7: the previous version is put back. If that also fails, exit code 3 with a recovery command.
 - At step 8: there is no automatic rollback. The new version stays, and the health check does not run.
 - At step 9: the new version stays, unless [`health.autoRollback`](./configuration.md#health) is on. It applies only here, not on a first deploy, and the exit code is 1 even when it succeeds.
+- Connection lost during backup, swap, `after`, or an automatic rollback: wherry cannot confirm the result, so it exits with code 3 and leaves the lock. See [Recovery](#recovery).
 
 Ctrl+C during backup, swap, or `after` lets that step finish and then stops.
 
@@ -90,6 +91,7 @@ The confirm screen shows which backup will be restored.
 4. Swap.
 5. Run `after`.
 6. Run the health check. There is no automatic rollback here.
+7. Release the lock.
 
 | Argument or option | Default | Description |
 | --- | --- | --- |
@@ -103,7 +105,7 @@ wherry rollback prod
 wherry rollback prod my-app_20260410120000
 ```
 
-If it fails: the rules for swap and `after` are the same as in `deploy`. With no matching backup, it stops without changing the target.
+If it fails: the rules for swap, `after`, and a lost connection are the same as in `deploy`. With no matching backup, it stops without changing the target.
 
 ## doctor
 
@@ -167,6 +169,6 @@ Color is used only on a terminal. Setting `NO_COLOR` turns it off.
 
 ## Recovery
 
-**Leftover `wherry.lock`.** A deploy or rollback stops with "Another deploy is in progress". Make sure none is running, then run the `rm -rf` command that wherry prints, or check with `wherry doctor <profile> --remote`. The same message appears if the lock cannot be created, so also check write permission on the parent directory.
+**Leftover `wherry.lock`.** A deploy or rollback stops with "Another deploy is in progress (lock exists)". Make sure none is running, then run the `rm -rf` command that wherry prints, or check with `wherry doctor <profile> --remote`. The same message appears if the lock cannot be created, so also check write permission on the parent directory.
 
 **Exit code 3.** wherry could not confirm the result, and it leaves the lock in place. Look at the target, `<target>.old`, and `<target>.tmp` on the server. Restore the target if needed, using the printed command when there is one, then remove the lock.

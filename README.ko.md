@@ -23,10 +23,12 @@ wherry rollback prod
 
 ```text
   DOCTOR
+────────────────────────────────────────────────────────────────
  ✔ Node.js  v24.14.0                                        0.0s
- ✔ Git  2.54.0                                              0.0s
- ✔ SSH  OpenSSH_10.6p1                                      0.0s
- ✔ rsync  openrsync                                         0.0s
+ ✔ Git      2.54.0                                          0.0s
+ ✔ SSH      OpenSSH_10.6p1                                  0.0s
+ ✔ rsync    openrsync                                       0.0s
+────────────────────────────────────────────────────────────────
   진단 통과   4개 항목 통과  0.0s
 ```
 
@@ -114,7 +116,7 @@ wherry는 대상 옆에 잠금을 만들고 `<target>.tmp`에 업로드합니다
 
 ## 문서
 
-- [CLI](./docs/cli.ko.md): 명령, 플래그, 종료 코드, 복구
+- [CLI](./docs/cli.ko.md): 명령, 옵션, 종료 코드, 복구
 - [설정](./docs/configuration.ko.md): 설정 파일과 `.env.<profile>`
 - [예시](./examples/)
 

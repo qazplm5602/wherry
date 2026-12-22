@@ -2,7 +2,7 @@
 
 [English](./configuration.md) | 한국어
 
-wherry는 파일 두 개를 읽습니다. 설정 파일에는 무엇을 배포할지, `.env.<profile>`에는 어느 서버에 배포할지 적습니다. 명령과 플래그는 [CLI](./cli.ko.md)를 참고하세요.
+wherry는 파일 두 개를 읽습니다. 설정 파일에는 무엇을 배포할지, `.env.<profile>`에는 어느 서버에 배포할지 적습니다. 명령과 옵션은 [CLI](./cli.ko.md)를 참고하세요.
 
 ## 최소 예시
 
@@ -36,7 +36,7 @@ BACKUP_DIR=/home/deploy/backups/my-app
 | --- | --- |
 | 설정 파일 | 배포 대상과 방식: [전체 키](#설정-키) |
 | `.env.<profile>` | 서버 주소와 서버 경로 |
-| 명령줄 | 프로필 이름, 설정 파일 경로, 언어, `--dry-run`, `--yes` |
+| 명령줄 | 프로필 이름, 설정 파일 경로, 언어, `--dry-run`, `--yes` 같은 명령별 옵션 |
 
 서버 정보는 설정 파일 옆의 `.env.<profile>`에서만 읽습니다. `SSH_HOST` 같은 셸 환경 변수는 무시하므로 CI에서는 이 파일을 만들어야 합니다. 파일에 적은 값은 `build` 명령에도 전달되지 않습니다.
 
@@ -55,7 +55,7 @@ BACKUP_DIR=/home/deploy/backups/my-app
 | `BACKUP_DIR` | 예 | 백업 폴더. `TARGET_PATH` 바깥에 두세요 |
 | `LOG_PATH` | 아니요 | 서버 로그 파일. 잠금을 만든 배포와 롤백마다 한 줄씩 추가합니다 |
 
-서버 경로는 절대 경로여야 하며 `/`는 쓸 수 없고 `.`, `..`, 빈 구간을 넣을 수 없습니다.
+서버 경로는 절대 경로여야 하며 `/`는 쓸 수 없고 `.`, `..`, 빈 구간(`//`)을 넣을 수 없습니다.
 
 wherry는 `BACKUP_DIR`을 만들지 않습니다. 폴더가 없는데 대상이 이미 있으면 백업 단계에서 배포가 실패합니다. SSH 사용자가 쓸 수 있는 폴더를 미리 만드세요.
 
@@ -73,8 +73,8 @@ wherry는 `BACKUP_DIR`을 만들지 않습니다. 폴더가 없는데 대상이 
 | `after` | string | 사용 안 함 | 교체 후 서버에서 실행할 명령 |
 | `health` | object | 사용 안 함 | `after` 다음에 실행하는 헬스 체크 |
 | `health.command` | string | `health`에서 필수 | 정상이면 0으로 끝나는 서버 명령 |
-| `health.timeout` | number (초) | `60` | 재시도하는 전체 시간 |
-| `health.interval` | number (초) | `3` | 시도 사이의 대기 시간 |
+| `health.timeout` | 0보다 큰 number (초) | `60` | 재시도하는 전체 시간 |
+| `health.interval` | 0보다 큰 number (초) | `3` | 시도 사이의 대기 시간 |
 | `health.autoRollback` | boolean | `false` | 배포 후 헬스 체크에 실패하면 롤백 |
 | `backup` | object | `{}` | 백업 보관 설정 |
 | `backup.keep` | 1 이상의 정수 | `10` | 보관할 백업 수 |
@@ -131,11 +131,11 @@ wherry는 `BACKUP_DIR`을 만들지 않습니다. 폴더가 없는데 대상이 
 
 ### `backup`
 
-배포할 때마다 현재 대상을 `BACKUP_DIR`에 `<name>_<YYYYMMDDHHmmss>` 이름으로 복사합니다. 시각은 서버 기준입니다. 롤백할 때는 교체되는 현재 상태를 `rollback_<name>_<YYYYMMDDHHmmss>`로 백업합니다. `backup.keep`은 두 종류에 따로 적용합니다.
+배포할 때마다 현재 대상을 `BACKUP_DIR`에 `<name>_<YYYYMMDDHHmmss>` 이름으로 복사합니다. 시각은 서버 기준입니다. `<name>`은 `TARGET_PATH`의 마지막 이름으로, `/var/www/my-app`이면 `my-app_20260410120000`이 됩니다. 롤백할 때는 교체되는 현재 상태를 `rollback_<name>_<YYYYMMDDHHmmss>`로 백업합니다. `backup.keep`은 두 종류에 따로 적용합니다.
 
 ### `ignore`
 
-문자열은 제외 목록 파일의 경로(`root` 기준)이고, 배열은 패턴 목록입니다. 둘 다 rsync의 exclude 문법을 따르며 폴더 배포에만 적용합니다.
+문자열은 제외 목록 파일의 경로(`root` 기준)이고, 배열은 패턴 목록입니다. 둘 다 rsync의 exclude 문법을 따르며 폴더 배포에만 적용합니다. 빈 문자열이나 빈 배열은 오류이므로 제외할 항목이 없으면 키를 생략하세요.
 
 ```json
 {
@@ -146,7 +146,7 @@ wherry는 `BACKUP_DIR`을 만들지 않습니다. 폴더가 없는데 대상이 
 
 ### `log`
 
-`log`가 없으면 로컬 로그를 남기지 않습니다. `"log": {}`만 적으면 기본값으로 기록합니다. 배포, dry-run, 롤백마다 `<command>-<날짜>-<시각>.log` 파일을 만들고 rsync 파일 목록을 포함한 명령 출력을 기록합니다.
+`log`가 없으면 로컬 로그를 남기지 않습니다. `"log": {}`만 적으면 기본값으로 기록합니다. 배포, dry-run, 롤백마다 `<command>-<날짜>-<시각>.log` 파일을 만들고 rsync 파일 목록을 포함한 명령 출력을 기록합니다. 시각은 로컬 기준이고, `log.keep`은 세 종류를 합쳐서 셉니다. `doctor`는 로그를 남기지 않습니다.
 
 `git`을 설정했다면 로그 폴더를 `.gitignore`에 추가하세요. 로그 파일은 작업 트리를 확인하기 전에 만들어집니다.
 
