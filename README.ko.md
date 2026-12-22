@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="./assets/logo.svg" alt="wherry logo" width="88" />
-</p>
-
-<h1 align="center">wherry</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg" />
+    <img src="./assets/logo-light.svg" alt="wherry" width="320" />
+  </picture>
+</h1>
 
 <p align="center">
   CI 없는 환경을 위한 SSH 배포/롤백 도구
