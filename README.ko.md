@@ -29,23 +29,9 @@
 
 > **상태: 출시 전.** 동작이 변경될 수 있습니다.
 
-```sh
-wherry deploy prod
-wherry rollback prod
-```
-
-로컬 환경을 확인하는 `wherry doctor`의 출력입니다.
-
-```text
-  DOCTOR
-────────────────────────────────────────────────────────────────
- ✔ Node.js  v24.14.0                                        0.0s
- ✔ Git      2.54.0                                          0.0s
- ✔ SSH      OpenSSH_10.6p1                                  0.0s
- ✔ rsync    openrsync                                       0.0s
-────────────────────────────────────────────────────────────────
-  진단 통과   4개 항목 통과  0.0s
-```
+<p align="center">
+  <img src="./assets/demo.ko.gif" alt="wherry로 prod에 배포한 뒤 롤백하는 모습" width="720" />
+</p>
 
 ## 왜 wherry인가
 

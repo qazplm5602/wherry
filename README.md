@@ -29,23 +29,9 @@
 
 > **Status: pre-release.** Behavior may still change.
 
-```sh
-wherry deploy prod
-wherry rollback prod
-```
-
-Output of `wherry doctor`, which checks your local setup:
-
-```text
-  DOCTOR
-────────────────────────────────────────────────────────────────
- ✔ Node.js  v24.14.0                                        0.0s
- ✔ Git      2.54.0                                          0.0s
- ✔ SSH      OpenSSH_10.6p1                                  0.0s
- ✔ rsync    openrsync                                       0.0s
-────────────────────────────────────────────────────────────────
-  Doctor ok   4 check(s) passed  0.0s
-```
+<p align="center">
+  <img src="./assets/demo.gif" alt="Deploying to prod with wherry, then rolling back" width="720" />
+</p>
 
 ## Why wherry
 
