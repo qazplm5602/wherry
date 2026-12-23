@@ -6,7 +6,7 @@ import {test} from "node:test";
 import {validateHost, validateRemotePath} from "../src/config/validate.js";
 import {loadEnvProfile} from "../src/config/load.js";
 import {maskSecrets, runLocal} from "../src/lib/exec.js";
-import {buildVars, parseDoneMark, parseServerOutput, formatSshCommand, shellQuote, wrapServerScript} from "../src/lib/ssh.js";
+import {buildVars, createSshFailureHelp, parseDoneMark, parseServerOutput, formatSshCommand, shellQuote, wrapServerScript} from "../src/lib/ssh.js";
 
 test("shellQuote handles special chars and single quotes", () => {
     assert.equal(shellQuote("a b"), "'a b'");
@@ -60,6 +60,25 @@ test("runLocal masks secrets in the log file", async () => {
 test("formatSshCommand quotes host and key path", () => {
     const command = formatSshCommand({host: "u@h", port: null, key: "/k/my key"});
     assert.equal(command, "ssh -i '/k/my key' 'u@h'");
+});
+
+test("createSshFailureHelp matches the hint and command to the cause", () => {
+    const sshConfig = {host: "u@h", port: 2222, key: "/k/my key"};
+    const cases = [
+        ["u@h: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).", "ssh.registerKeyHint", "ssh-copy-id"],
+        ["u@h: Permission denied (publickey).", "ssh.authHint", "ssh"],
+        ["Host key verification failed.", "ssh.hostKeyHint", "ssh"],
+        ["ssh: connect to host h port 2222: Operation timed out", "ssh.connectHint", "ssh"],
+        ["ssh: connect to host h port 2222: Connection refused", "ssh.connectHint", "ssh"],
+        ["ssh: Could not resolve hostname h: nodename nor servname provided, or not known", "ssh.connectHint", "ssh"],
+        ["Received disconnect from h", "ssh.checkKey", "ssh"],
+    ];
+    for (const [stderr, next, program] of cases) {
+        assert.deepEqual(createSshFailureHelp(sshConfig, stderr, String), {
+            next,
+            commands: [`${program} -p 2222 -i '/k/my key' 'u@h'`],
+        });
+    }
 });
 
 test("parseDoneMark reads the real exit code", () => {

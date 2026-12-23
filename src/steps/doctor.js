@@ -104,19 +104,6 @@ async function runDoctorLocal(ctx, command, args) {
     return result;
 }
 
-function formatSshFailureHint(stderr, t) {
-    if (/Host key verification failed/i.test(stderr)) {
-        return t("doctor.sshHostKeyHint");
-    }
-    if (/Permission denied/i.test(stderr)) {
-        return t("doctor.sshAuthHint");
-    }
-    if (/(bash|base64).*(not found|no such file)/i.test(stderr) || /(not found|command not found).*(bash|base64)/i.test(stderr)) {
-        return t("doctor.sshToolsHint");
-    }
-    return t("ssh.checkKey");
-}
-
 export function parseRemoteCheck(stdout) {
     const output = parseServerOutput(stdout);
     const rawFreeKb = (output.get("FREE_KB") ?? "").trim();
@@ -286,18 +273,6 @@ export const doctorRemoteSshStep = {
 
         if (ctx.abortController?.signal?.aborted) {
             throw new StepStop({kind: "abort", summary: ctx.t("runner.interrupted")});
-        }
-
-        if (!result.started) {
-            const sshConfig = ctx.config.ssh;
-            const errorLines = result.stderr.split("\n").filter(line => line.trim() !== "");
-            throw new StepStop({
-                kind: "fail",
-                summary: ctx.t("ssh.connectionFailed"),
-                details: [sshConfig.host, ...errorLines.slice(-3)],
-                next: formatSshFailureHint(result.stderr, ctx.t),
-                commands: [formatSshCommand(sshConfig)],
-            });
         }
 
         requireFinished(ctx, result);

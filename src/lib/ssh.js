@@ -81,6 +81,31 @@ export function formatSshCommand(sshConfig, remoteArgs = []) {
     return parts.join(" ");
 }
 
+function formatSshCopyIdCommand(sshConfig) {
+    return formatSshCommand(sshConfig).replace(/^ssh/, "ssh-copy-id");
+}
+
+export function createSshFailureHelp(sshConfig, stderr, t) {
+    const commands = [formatSshCommand(sshConfig)];
+    if (/connect to host|Could not resolve hostname|timed out/i.test(stderr)) {
+        return {next: t("ssh.connectHint"), commands};
+    }
+    if (/Host key verification failed/i.test(stderr)) {
+        return {next: t("ssh.hostKeyHint"), commands};
+    }
+    // ssh-copy-id logs in with a password, so it cannot work on a server that only accepts keys
+    if (/Permission denied \(.*(password|keyboard-interactive)/i.test(stderr)) {
+        return {next: t("ssh.registerKeyHint"), commands: [formatSshCopyIdCommand(sshConfig)]};
+    }
+    if (/Permission denied/i.test(stderr)) {
+        return {next: t("ssh.authHint"), commands};
+    }
+    if (/(bash|base64).*(not found|no such file)/i.test(stderr) || /(not found|command not found).*(bash|base64)/i.test(stderr)) {
+        return {next: t("ssh.toolsHint"), commands};
+    }
+    return {next: t("ssh.checkKey"), commands};
+}
+
 export function wrapServerScript(script) {
     // The subshell keeps the DONE mark printing even if the script calls exit
     return `echo ${START_MARK}\ntrap '' HUP PIPE\n(\n${script}\n)\nrc=$?\necho "${DONE_MARK}:\${rc}"`;
@@ -161,8 +186,7 @@ export function requireFinished(ctx, result, {critical = false, recoveryCommands
             kind: "fail",
             summary: ctx.t("ssh.connectionFailed"),
             details: [sshConfig.host, ...errorLines.slice(-3)],
-            next: ctx.t("ssh.checkKey"),
-            commands: [formatSshCommand(sshConfig)],
+            ...createSshFailureHelp(sshConfig, result.stderr, ctx.t),
         });
     }
 
