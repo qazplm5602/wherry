@@ -1,6 +1,6 @@
 {
   "name": "wherry",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SSH deploy & rollback for environments without CI/CD",
   "keywords": [
     "deploy",
