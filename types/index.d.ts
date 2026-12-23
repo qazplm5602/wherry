@@ -56,6 +56,14 @@ export interface RawConfig {
     log?: {dir?: string; keep?: number};
 }
 
+export interface ConfigContext {
+    profile: string;
+    /** Values from `.env.<profile>` only, without shell variables */
+    env: Record<string, string | undefined>;
+}
+
+export type ConfigFunction = (context: ConfigContext) => RawConfig | Promise<RawConfig>;
+
 export interface NormalizedConfig {
     root: string;
     source: string;

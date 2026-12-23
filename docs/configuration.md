@@ -38,7 +38,7 @@ Without `-c`, wherry looks for `wherry.config.json` or `wherry.config.mjs` in th
 | `.env.<profile>` | Server address and server paths |
 | Command line | Profile name, config path, language, and command options such as `--dry-run` and `--yes` |
 
-Server values are read only from the `.env.<profile>` file next to the config file. Shell environment variables such as `SSH_HOST` are ignored, so a CI job has to write this file. Values in the file are not exported to `build` either.
+Server values are read only from the `.env.<profile>` file next to the config file. Shell environment variables such as `SSH_HOST` are ignored, so a CI job has to write this file. Values in the file are not exported to `build` either. A `.mjs` config can read them through a [function export](#function-export).
 
 Keep `.env.*` out of git. With `git` set, an untracked file also stops the deploy.
 
@@ -138,7 +138,7 @@ Runs on the server with `bash` after the swap, on deploy and rollback. If it fai
 
 wherry retries `health.command` every `interval` seconds until it succeeds or `timeout` runs out. `timeout` does not interrupt an attempt that is already running, so limit the command itself, for example `curl -fsS --max-time 5 http://127.0.0.1:8080/health`.
 
-`autoRollback` applies only when the health check of a `deploy` fails. It restores the backup made by that deploy, runs `after` again, and deletes the failed version. A first deploy has no backup, so nothing is rolled back. The exit code is 1 even when the rollback succeeds.
+`autoRollback` applies only when the health check of a `deploy` fails. It restores the backup made by that deploy, runs `after` again, and deletes the failed version. A first deploy with no existing target has no backup, so nothing is rolled back. The exit code is 1 even when the rollback succeeds.
 
 ### `backup`
 
@@ -165,7 +165,7 @@ Values of other keys in `.env.<profile>` whose names look secret (such as `*_TOK
 
 ## `.mjs` config
 
-Use `.mjs` when a value has to be computed. The file must default-export a plain object.
+Use `.mjs` when a value has to be computed. The file must default-export a plain object or a function.
 
 ```js
 /** @type {import("wherry").RawConfig} */
@@ -180,7 +180,34 @@ export default config;
 
 `process.env` holds your shell environment plus `WHERRY_PROFILE`, not the values from `.env.<profile>`. Import only `node:` built-ins and relative `.js` or `.mjs` files. If an import cannot be resolved, wherry stops.
 
-If you use the wherry API, run each profile in a separate process. `WHERRY_PROFILE` is shared by the whole process and Node.js caches the config file, so a build could otherwise use the wrong profile.
+To deploy several profiles through the wherry API, use `profile` from a [function export](#function-export). With an object export or `$WHERRY_PROFILE`, run each profile in a separate process. `WHERRY_PROFILE` is shared by the whole process and Node.js caches the config file, so a build could otherwise use the wrong profile.
+
+### Function export
+
+Export a function to use the profile name or values from `.env.<profile>`:
+
+```js
+/** @type {import("wherry").ConfigFunction} */
+export default ({profile, env}) => {
+    if (!env.HEALTH_URL) {
+        throw new Error(`HEALTH_URL is missing in .env.${profile}`);
+    }
+    return {
+        source: "./dist",
+        build: `npm run build:${profile}`,
+        health: {command: `curl -fsS --max-time 5 '${env.HEALTH_URL}'`},
+    };
+};
+```
+
+| Argument | Value |
+| --- | --- |
+| `profile` | Profile name |
+| `env` | All values from `.env.<profile>`, as strings. Shell variables are not included |
+
+The function must return the config object and may be `async`. If it throws, wherry stops before it runs anything.
+
+A missing key is `undefined`, so check the ones you need. Values you put in `build`, `after`, or `health.command` become part of that command. Avoid secrets there: terminal output is not masked, and local logs mask [only some keys](#log).
 
 ## Editor completion
 

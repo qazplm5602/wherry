@@ -1,5 +1,5 @@
 import {existsSync, readFileSync} from "node:fs";
-import {dirname, extname, join, resolve} from "node:path";
+import {basename, dirname, extname, join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseEnv} from "node:util";
 import {createTranslator, defaultTranslator, detectLocale} from "../lib/i18n.js";
@@ -64,7 +64,7 @@ export function loadEnvProfile(configDir, profile, t = defaultTranslator) {
 }
 
 async function readConfigFile(resolvedPath, t) {
-    const fileName = resolvedPath.slice(dirname(resolvedPath).length + 1);
+    const fileName = basename(resolvedPath);
 
     if (extname(resolvedPath) === ".json") {
         try {
@@ -88,8 +88,25 @@ async function readConfigFile(resolvedPath, t) {
     }
 
     const value = importedModule.default;
+    if (typeof value === "function") {
+        return value;
+    }
     if (value === null || typeof value !== "object" || Array.isArray(value)) {
         throw abort(t("config.mustDefaultExport", {file: fileName}));
+    }
+    return value;
+}
+
+async function runConfigFunction(createConfig, {profile, env, fileName, t}) {
+    let value;
+    try {
+        // A copy, so the config cannot change the server values wherry deploys with
+        value = await createConfig({profile, env: {...env}});
+    } catch (error) {
+        throw abort(t("config.functionFailed", {file: fileName}), [error instanceof Error ? error.message : String(error)]);
+    }
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        throw abort(t("config.functionMustReturnObject", {file: fileName}));
     }
     return value;
 }
@@ -103,8 +120,11 @@ export async function loadConfig({cwd = process.cwd(), profile, configPath, loca
     validateProfileName(profile, t);
     process.env.WHERRY_PROFILE = profile;
 
-    const rawConfig = await readConfigFile(resolvedPath, t);
+    const configExport = await readConfigFile(resolvedPath, t);
     const {env, envPath, secrets} = loadEnvProfile(configDir, profile, t);
+    const rawConfig = typeof configExport === "function"
+        ? await runConfigFunction(configExport, {profile, env, fileName: basename(resolvedPath), t})
+        : configExport;
     const config = validateConfig(rawConfig, env, {configDir, configPath: resolvedPath, t});
 
     return {config, configDir, configPath: resolvedPath, envPath, secrets};

@@ -236,3 +236,63 @@ test("build command inherits WHERRY_PROFILE", async t => {
     await buildStep.run({config, t: String}, {detail: line => lines.push(line)});
     assert.deepEqual(lines, ["build:stg"]);
 });
+
+function writeFunctionConfig(source, envLines = "") {
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.mjs"), source);
+    for (const profile of ["stg", "prod"]) {
+        writeFileSync(join(dir, `.env.${profile}`), `SSH_HOST=h\nTARGET_PATH=/srv/${profile}\nBACKUP_DIR=/srv/backup\n${envLines}`);
+    }
+    return dir;
+}
+
+test("function config is called with the profile and env of each load", async () => {
+    const dir = writeFunctionConfig("export default ({profile, env}) => ({source: \"./dist\", build: `${profile}:${env.TARGET_PATH}`});\n");
+    for (const profile of ["stg", "prod"]) {
+        const {config} = await loadConfig({cwd: dir, profile, locale: "en"});
+        assert.equal(config.build, `${profile}:/srv/${profile}`);
+    }
+});
+
+test("async function config is awaited", async () => {
+    const dir = writeFunctionConfig("export default async ({profile}) => ({source: \"./dist\", build: await Promise.resolve(profile)});\n");
+    const {config} = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    assert.equal(config.build, "stg");
+});
+
+test("function config env excludes shell values and is not exported to process.env", async t => {
+    process.env.WHERRY_TEST_SHELL = "shell";
+    t.after(() => delete process.env.WHERRY_TEST_SHELL);
+    const dir = writeFunctionConfig(
+        "export default ({env}) => ({source: \"./dist\", build: `${env.WHERRY_TEST_SHELL}:${env.WHERRY_TEST_FILE}`});\n",
+        "WHERRY_TEST_FILE=file\n",
+    );
+    const {config} = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    assert.equal(config.build, "undefined:file");
+    assert.equal(process.env.WHERRY_TEST_FILE, undefined);
+});
+
+test("function config cannot change the deploy target through env", async () => {
+    const dir = writeFunctionConfig("export default ({env}) => { env.TARGET_PATH = \"/other\"; return {source: \"./dist\"}; };\n");
+    const {config} = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    assert.equal(config.target, "/srv/stg");
+});
+
+test("function config errors abort with a clear message", async () => {
+    const cases = [
+        ["export default () => { throw new Error(\"no url\"); };\n", /threw an error/, ["no url"]],
+        ["export default async () => {};\n", /must return a plain object/, []],
+        ["export default async () => { throw new Error(\"no url\"); };\n", /threw an error/, ["no url"]],
+        ["export default () => {};\n", /must return a plain object/, []],
+        ["export default () => [];\n", /must return a plain object/, []],
+    ];
+    for (const [source, summary, details] of cases) {
+        await assert.rejects(loadConfig({cwd: writeFunctionConfig(source), profile: "stg", locale: "en"}), error => {
+            assert.ok(error instanceof StepStop);
+            assert.equal(error.kind, "abort");
+            assert.match(error.summary, summary);
+            assert.deepEqual(error.details, details);
+            return true;
+        });
+    }
+});

@@ -38,7 +38,7 @@ BACKUP_DIR=/home/user/backups/my-app
 | `.env.<profile>` | 서버 주소와 서버 경로 |
 | 명령줄 | 프로필 이름, 설정 파일 경로, 언어, `--dry-run`, `--yes` 같은 명령별 옵션 |
 
-서버 정보는 설정 파일 옆의 `.env.<profile>`에서만 읽습니다. `SSH_HOST` 같은 셸 환경 변수는 무시하므로 CI에서는 이 파일을 만들어야 합니다. 파일에 적은 값은 `build` 명령에도 전달되지 않습니다.
+서버 정보는 설정 파일 옆의 `.env.<profile>`에서만 읽습니다. `SSH_HOST` 같은 셸 환경 변수는 무시하므로 CI에서는 이 파일을 만들어야 합니다. 파일에 적은 값은 `build` 명령에도 전달되지 않습니다. `.mjs` 설정에서는 [함수 export](#함수-export)로 읽을 수 있습니다.
 
 `.env.*`는 git에 올리지 마세요. `git`을 설정했다면 추적하지 않는 파일만 있어도 배포가 중단됩니다.
 
@@ -138,7 +138,7 @@ wherry가 명령줄의 프로필로 설정하며, 셸에 같은 이름의 값이
 
 `health.command`가 성공하거나 `timeout`이 지날 때까지 `interval` 간격으로 다시 실행합니다. `timeout`은 이미 실행 중인 명령을 끊지 않습니다. `curl -fsS --max-time 5 http://127.0.0.1:8080/health`처럼 명령 자체에 제한 시간을 두세요.
 
-`autoRollback`은 `deploy`의 헬스 체크가 실패했을 때만 동작합니다. 이번 배포에서 만든 백업으로 롤백하고 `after`를 다시 실행하며, 실패한 버전은 삭제합니다. 첫 배포에는 백업이 없어 롤백하지 않습니다. 롤백에 성공해도 종료 코드는 1입니다.
+`autoRollback`은 `deploy`의 헬스 체크가 실패했을 때만 동작합니다. 이번 배포에서 만든 백업으로 롤백하고 `after`를 다시 실행하며, 실패한 버전은 삭제합니다. 기존 대상이 없어 백업이 생성되지 않은 첫 배포에서는 롤백하지 않습니다. 롤백에 성공해도 종료 코드는 1입니다.
 
 ### `backup`
 
@@ -165,7 +165,7 @@ wherry가 명령줄의 프로필로 설정하며, 셸에 같은 이름의 값이
 
 ## `.mjs` 설정
 
-값을 계산해야 할 때는 `.mjs`를 사용합니다. 일반 객체를 default export해야 합니다.
+값을 계산해야 할 때는 `.mjs`를 사용합니다. 일반 객체나 함수를 default export해야 합니다.
 
 ```js
 /** @type {import("wherry").RawConfig} */
@@ -180,7 +180,34 @@ export default config;
 
 `process.env`에는 셸 환경 변수와 `WHERRY_PROFILE`이 있고 `.env.<profile>`의 값은 없습니다. import는 `node:` 내장 모듈과 `.js`, `.mjs` 상대 경로만 사용하세요. import를 해석할 수 없으면 중단합니다.
 
-wherry API를 쓴다면 프로필마다 별도 프로세스로 실행하세요. `WHERRY_PROFILE`은 프로세스 전체가 공유하고 Node.js는 설정 파일을 캐시하므로, 한 프로세스에서 실행하면 다른 프로필로 빌드될 수 있습니다.
+wherry API로 여러 프로필을 배포한다면 [함수 export](#함수-export)의 `profile`을 사용하세요. 객체 export나 `$WHERRY_PROFILE`을 사용한다면 프로필마다 별도 프로세스로 실행하세요. `WHERRY_PROFILE`은 프로세스 전체가 공유하고 Node.js는 설정 파일을 캐시하므로, 한 프로세스에서 실행하면 다른 프로필로 빌드될 수 있습니다.
+
+### 함수 export
+
+프로필 이름이나 `.env.<profile>`의 값을 쓰려면 함수를 export합니다.
+
+```js
+/** @type {import("wherry").ConfigFunction} */
+export default ({profile, env}) => {
+    if (!env.HEALTH_URL) {
+        throw new Error(`.env.${profile}에 HEALTH_URL이 없습니다`);
+    }
+    return {
+        source: "./dist",
+        build: `npm run build:${profile}`,
+        health: {command: `curl -fsS --max-time 5 '${env.HEALTH_URL}'`},
+    };
+};
+```
+
+| 인자 | 값 |
+| --- | --- |
+| `profile` | 프로필 이름 |
+| `env` | `.env.<profile>`의 모든 값(문자열). 셸 환경 변수는 들어 있지 않습니다 |
+
+함수는 설정 객체를 반환해야 하며 `async` 함수도 쓸 수 있습니다. 함수에서 오류가 발생하면 아무것도 실행하지 않고 중단합니다.
+
+없는 키는 `undefined`이므로 필요한 키는 직접 확인하세요. `build`, `after`, `health.command`에 넣은 값은 명령의 일부가 됩니다. 비밀 값은 명령에 넣지 마세요. 터미널 출력에서는 가려지지 않고, 로컬 로그에서도 [일부 키의 값만](#log) 가려집니다.
 
 ## 에디터 자동 완성
 
