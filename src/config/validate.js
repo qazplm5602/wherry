@@ -172,7 +172,7 @@ function expandHome(pathValue) {
     return pathValue.startsWith("~/") ? join(homedir(), pathValue.slice(2)) : pathValue;
 }
 
-function validateSsh(envConfig, t) {
+function validateSsh(envConfig, configDir, t) {
     validateHost(envConfig.SSH_HOST, t);
 
     let port = null;
@@ -185,7 +185,7 @@ function validateSsh(envConfig, t) {
 
     let key = null;
     if (envConfig.SSH_KEY !== undefined && envConfig.SSH_KEY !== "") {
-        key = expandHome(envConfig.SSH_KEY);
+        key = resolve(configDir, expandHome(envConfig.SSH_KEY));
         if (!existsSync(key) || !statSync(key).isFile()) {
             throw abort(t("config.keyMissing"), [key]);
         }
@@ -235,6 +235,6 @@ export function validateConfig(rawConfig, envConfig, {configDir, configPath, t =
         backup: validateBackup(rawConfig.backup, envConfig, t),
         ignore: validateIgnore(rawConfig.ignore, t),
         log: validateLog(rawConfig.log, envConfig, root, t),
-        ssh: validateSsh(envConfig, t),
+        ssh: validateSsh(envConfig, configDir, t),
     };
 }

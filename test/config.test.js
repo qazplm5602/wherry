@@ -201,6 +201,20 @@ test("accepts existing SSH_KEY and health defaults", () => {
     assert.deepEqual(config.health, {command: "curl -f x", timeout: 60, interval: 3, autoRollback: false});
 });
 
+test("relative SSH_KEY is resolved against the .env directory", async () => {
+    const dir = makeDir();
+    const deployDir = join(dir, "deploy");
+    mkdirSync(join(deployDir, "keys"), {recursive: true});
+    writeFileSync(join(deployDir, "keys", "stg"), "");
+    writeFileSync(join(deployDir, "wherry.config.json"), JSON.stringify(RAW));
+    writeFileSync(join(deployDir, ".env.stg"), "SSH_HOST=h\nSSH_KEY=./keys/stg\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
+
+    for (const cwd of [dir, deployDir]) {
+        const {config} = await loadConfig({cwd, profile: "stg", configPath: join(deployDir, "wherry.config.json"), locale: "en"});
+        assert.equal(config.ssh.key, join(deployDir, "keys", "stg"));
+    }
+});
+
 function setShellProfile(t, profile) {
     const previous = process.env.WHERRY_PROFILE;
     t.after(() => {

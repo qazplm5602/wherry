@@ -40,7 +40,7 @@ Without `-c`, wherry looks for `wherry.config.json` or `wherry.config.mjs` in th
 
 Server values are read only from the `.env.<profile>` file next to the config file. Shell environment variables such as `SSH_HOST` are ignored, so a CI job has to write this file. Values in the file are not exported to `build` either. A `.mjs` config can read them through a [function export](#function-export).
 
-Keep `.env.*` out of git. With `git` set, an untracked file also stops the deploy.
+Keep `.env.*` and SSH private keys out of git. With `git` set, an untracked file also stops the deploy.
 
 ## `.env.<profile>` keys
 
@@ -50,7 +50,7 @@ Keep `.env.*` out of git. With `git` set, an untracked file also stops the deplo
 | --- | --- | --- |
 | `SSH_HOST` | Yes | `user@host`, a host name, or an alias from your SSH config |
 | `SSH_PORT` | No | 1 to 65535 |
-| `SSH_KEY` | No | Private key file. Use an absolute path or `~/`. Only this key is offered when set |
+| `SSH_KEY` | No | Private key file. Use an absolute path, a path starting with `~/`, or a path relative to `.env.<profile>`. Only this key is offered when set |
 | `TARGET_PATH` | Yes | File or directory to replace on the server. Its parent directory must exist |
 | `BACKUP_DIR` | Yes | Directory for backups. Keep it outside `TARGET_PATH` |
 | `LOG_PATH` | No | Server log file. One line is appended per deploy or rollback that took the lock |
