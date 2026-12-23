@@ -6,7 +6,7 @@ export const ko = {
     "ssh.checkKey": "SSH 키 인증 설정을 확인하세요",
     "ssh.connectHint": "SSH_HOST, SSH_PORT, 방화벽, VPN을 확인하세요",
     "ssh.hostKeyHint": "직접 ssh로 접속해 서버 호스트 키를 확인하세요",
-    "ssh.registerKeyHint": "서버에 SSH 키를 등록한 뒤 다시 시도하세요",
+    "ssh.registerKeyHint": "서버에 SSH 키를 등록하거나 SSH_KEY와 SSH 에이전트를 확인하세요",
     "ssh.authHint": "SSH_KEY, SSH 에이전트, 서버의 authorized_keys를 확인하세요",
     "ssh.toolsHint": "원격 서버에 bash와 base64가 설치되어 있는지 확인하세요",
     "ssh.noResult": "서버에서 결과를 받지 못했습니다",

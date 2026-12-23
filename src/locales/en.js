@@ -6,7 +6,7 @@ export const en = {
     "ssh.checkKey": "Check your SSH key authentication settings",
     "ssh.connectHint": "Check SSH_HOST, SSH_PORT, and your firewall or VPN",
     "ssh.hostKeyHint": "Verify the server host key with an interactive ssh connection",
-    "ssh.registerKeyHint": "Register your SSH key on the server and try again",
+    "ssh.registerKeyHint": "Register your SSH key, or check SSH_KEY and SSH agent",
     "ssh.authHint": "Check SSH_KEY, SSH agent, and authorized_keys on the server",
     "ssh.toolsHint": "Ensure bash and base64 are available on the remote server",
     "ssh.noResult": "No result received from the server",
