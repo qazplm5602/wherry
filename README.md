@@ -45,7 +45,8 @@ Built for projects where setting up CI/CD is hard to justify and you can't freel
 ## Requirements
 
 - Local: Node.js `>=22`, `ssh`, `rsync`, and `git` only if your config uses `git`
-- Server: Linux with `bash`, `base64`, and `rsync`, reachable over SSH without a password prompt
+- Server: Linux with `bash`, `base64`, and `rsync`
+- Access: SSH without a password prompt (set up a key with `ssh-copy-id user@host`)
 
 ## Install
 
@@ -113,7 +114,7 @@ Know this before your first deploy:
 - Framework-specific recipes
 - Remote builds
 - Windows target servers
-- Zero-downtime folder swaps
+- Zero-downtime deploys
 
 ## Documentation
 

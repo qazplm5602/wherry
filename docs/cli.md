@@ -70,7 +70,7 @@ If it fails:
 - Before step 7: the target is not replaced.
 - At step 7: the previous version is put back. If that also fails, exit code 3 with a recovery command.
 - At step 8: there is no automatic rollback. The new version stays, and the health check does not run.
-- At step 9: the new version stays, unless [`health.autoRollback`](./configuration.md#health) is on. It applies only here, not on a first deploy, and the exit code is 1 even when it succeeds.
+- At step 9: the new version stays, unless [`health.autoRollback`](./configuration.md#health) is on. It applies only here, not on a first deploy that had no existing target to back up, and the exit code is 1 even when it succeeds.
 - Connection lost during backup, swap, `after`, or an automatic rollback: wherry cannot confirm the result, so it exits with code 3 and leaves the lock. See [Recovery](#recovery).
 
 Ctrl+C during backup, swap, or `after` lets that step finish and then stops.
