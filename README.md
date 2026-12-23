@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-  SSH deploy & rollback for environments without CI
+  SSH deploy & rollback for environments without CI/CD
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 
 ## Why wherry
 
-Built for environments where you can't run CI or install large tools on the server.
+Built for projects where setting up CI/CD is hard to justify and you can't freely change the server.
 
 - **In-place deploys**: no symlinks or release directories.
 - **Local builds**: only the output is uploaded, so the server needs no Git or build tools.
