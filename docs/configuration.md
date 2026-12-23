@@ -113,6 +113,17 @@ If your branch is behind, wherry runs `git pull --ff-only` after you confirm. Th
 
 Run with `sh -c` in `root`. A non-zero exit stops the deploy.
 
+`WHERRY_PROFILE` holds the profile name, so each profile can have its own build:
+
+```json
+{
+    "source": "./dist",
+    "build": "npm run build:$WHERRY_PROFILE"
+}
+```
+
+wherry sets it from the command line and overrides any value from your shell. It is not available on the server, in `after` or `health.command`.
+
 ### `after`
 
 Runs on the server with `bash` after the swap, on deploy and rollback. If it fails on a deploy, there is no automatic rollback: the new version stays in place.
@@ -167,7 +178,9 @@ const config = {
 export default config;
 ```
 
-`process.env` holds your shell environment, not the values from `.env.<profile>`. Import only `node:` built-ins and relative `.js` or `.mjs` files. If an import cannot be resolved, wherry stops.
+`process.env` holds your shell environment plus `WHERRY_PROFILE`, not the values from `.env.<profile>`. Import only `node:` built-ins and relative `.js` or `.mjs` files. If an import cannot be resolved, wherry stops.
+
+If you use the wherry API, run each profile in a separate process. `WHERRY_PROFILE` is shared by the whole process and Node.js caches the config file, so a build could otherwise use the wrong profile.
 
 ## Editor completion
 

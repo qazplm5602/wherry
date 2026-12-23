@@ -6,6 +6,7 @@ import {test} from "node:test";
 import {discoverConfigFile, loadConfig, loadEnvProfile} from "../src/config/load.js";
 import {validateConfig} from "../src/config/validate.js";
 import {StepStop} from "../src/lib/stop.js";
+import {buildStep} from "../src/steps/build.js";
 
 function makeDir() {
     return mkdtempSync(join(tmpdir(), "wherry-config-"));
@@ -198,4 +199,40 @@ test("accepts existing SSH_KEY and health defaults", () => {
     const config = validateConfig({...RAW, health: {command: "curl -f x"}}, {...ENV, SSH_KEY: key}, OPTS);
     assert.equal(config.ssh.key, key);
     assert.deepEqual(config.health, {command: "curl -f x", timeout: 60, interval: 3, autoRollback: false});
+});
+
+function setShellProfile(t, profile) {
+    const previous = process.env.WHERRY_PROFILE;
+    t.after(() => {
+        if (previous === undefined) {
+            delete process.env.WHERRY_PROFILE;
+        } else {
+            process.env.WHERRY_PROFILE = previous;
+        }
+    });
+    process.env.WHERRY_PROFILE = profile;
+}
+
+test("WHERRY_PROFILE is set for .mjs configs and overrides a shell value", async t => {
+    setShellProfile(t, "prod");
+
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.mjs"), "export default {source: \"./dist\", build: `build:${process.env.WHERRY_PROFILE}`};\n");
+    writeFileSync(join(dir, ".env.stg"), "SSH_HOST=h\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
+
+    const {config} = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    assert.equal(config.build, "build:stg");
+});
+
+test("build command inherits WHERRY_PROFILE", async t => {
+    setShellProfile(t, "prod");
+
+    const dir = makeDir();
+    writeFileSync(join(dir, "wherry.config.json"), JSON.stringify({...RAW, build: "echo \"build:$WHERRY_PROFILE\""}));
+    writeFileSync(join(dir, ".env.stg"), "SSH_HOST=h\nTARGET_PATH=/srv/app\nBACKUP_DIR=/srv/backup\n");
+
+    const {config} = await loadConfig({cwd: dir, profile: "stg", locale: "en"});
+    const lines = [];
+    await buildStep.run({config, t: String}, {detail: line => lines.push(line)});
+    assert.deepEqual(lines, ["build:stg"]);
 });

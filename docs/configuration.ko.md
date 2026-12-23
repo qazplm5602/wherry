@@ -113,6 +113,17 @@ wherry는 `BACKUP_DIR`을 만들지 않습니다. 폴더가 없는데 대상이 
 
 `root`에서 `sh -c`로 실행합니다. 0이 아닌 코드로 끝나면 배포를 중단합니다.
 
+`WHERRY_PROFILE`에 프로필 이름이 들어 있어 프로필마다 다르게 빌드할 수 있습니다.
+
+```json
+{
+    "source": "./dist",
+    "build": "npm run build:$WHERRY_PROFILE"
+}
+```
+
+wherry가 명령줄의 프로필로 설정하며, 셸에 같은 이름의 값이 있어도 덮어씁니다. 서버에서 실행하는 `after`와 `health.command`에서는 쓸 수 없습니다.
+
 ### `after`
 
 배포와 롤백에서 교체 후 서버의 `bash`로 실행합니다. 배포 중에 `after`가 실패하면 자동으로 롤백하지 않으며 새 버전이 그대로 남습니다.
@@ -167,7 +178,9 @@ const config = {
 export default config;
 ```
 
-`process.env`에는 셸 환경 변수만 있고 `.env.<profile>`의 값은 없습니다. import는 `node:` 내장 모듈과 `.js`, `.mjs` 상대 경로만 사용하세요. import를 해석할 수 없으면 중단합니다.
+`process.env`에는 셸 환경 변수와 `WHERRY_PROFILE`이 있고 `.env.<profile>`의 값은 없습니다. import는 `node:` 내장 모듈과 `.js`, `.mjs` 상대 경로만 사용하세요. import를 해석할 수 없으면 중단합니다.
+
+wherry API를 쓴다면 프로필마다 별도 프로세스로 실행하세요. `WHERRY_PROFILE`은 프로세스 전체가 공유하고 Node.js는 설정 파일을 캐시하므로, 한 프로세스에서 실행하면 다른 프로필로 빌드될 수 있습니다.
 
 ## 에디터 자동 완성
 

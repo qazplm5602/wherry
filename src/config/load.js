@@ -99,6 +99,10 @@ export async function loadConfig({cwd = process.cwd(), profile, configPath, loca
     const resolvedPath = discoverConfigFile(cwd, configPath, t);
     const configDir = dirname(resolvedPath);
 
+    // Must be set before a .mjs config is imported
+    validateProfileName(profile, t);
+    process.env.WHERRY_PROFILE = profile;
+
     const rawConfig = await readConfigFile(resolvedPath, t);
     const {env, envPath, secrets} = loadEnvProfile(configDir, profile, t);
     const config = validateConfig(rawConfig, env, {configDir, configPath: resolvedPath, t});
